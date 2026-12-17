@@ -1,0 +1,165 @@
+/** Pieces every /work view shares: times, the refresh banner, rows and the links that open panels. */
+
+import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import type { IssueRow, JobRow, ReleaseRow, StateLabel } from '../lib/work/board';
+import { startRefresh, type WorkState } from '../lib/work/refresh';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Local time as HH:MM. */
+export function formatTime(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Local date and time as YYYY-MM-DD HH:MM. */
+export function formatDateTime(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${formatTime(date)}`;
+}
+
+export function Time({ at }: { at: string }) {
+  return <time dateTime={at}>{formatDateTime(new Date(at))}</time>;
+}
+
+export function Banner({ lastSuccess }: { lastSuccess: Date | null }) {
+  return (
+    <p className="work-banner" role="alert">
+      Couldn't refresh
+      {lastSuccess && (
+        <>
+          {' · '}
+          <time dateTime={lastSuccess.toISOString()}>{formatTime(lastSuccess)}</time>
+        </>
+      )}
+    </p>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="work-empty">{children}</p>;
+}
+
+export function Label({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
+  return <span className={label === 'Blocked' ? 'work-label work-label--blocked' : 'work-label'}>{label}</span>;
+}
+
+/** A job or issue a panel can show; a detail page can also show a project. */
+export interface Target {
+  kind: 'job' | 'issue';
+  id: string;
+}
+
+export interface PageTarget {
+  kind: Target['kind'] | 'project';
+  id: string;
+}
+
+/** How /work writes a job, issue or project: "job #35", "issue #12", "project studio". */
+export const nameOf = ({ kind, id }: PageTarget) => (kind === 'project' ? `project ${id}` : `${kind} #${id}`);
+
+export const hrefOf = ({ kind, id }: PageTarget) => `/work/${kind}s/${encodeURIComponent(id)}`;
+
+/** Links to a detail page. */
+export function DetailLink({ target, children }: { target: PageTarget; children?: ReactNode }) {
+  return <a href={hrefOf(target)}>{children ?? nameOf(target)}</a>;
+}
+
+/**
+ * Opens the panel of a job or issue. Null inside a panel, where rows go to the
+ * detail page instead, so panels never stack.
+ */
+export const PanelContext = createContext<((target: Target) => void) | null>(null);
+
+/**
+ * The link of a job or issue row. The whole row is its click area; a plain
+ * click opens the panel when there is one, any other click follows the link.
+ */
+export function RowLink({ target, children }: { target: Target; children: ReactNode }) {
+  const open = useContext(PanelContext);
+  function onClick(event: MouseEvent) {
+    if (!open || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    open(target);
+  }
+  return (
+    <a className="work-row-link" href={hrefOf(target)} onClick={onClick}>
+      {children}
+    </a>
+  );
+}
+
+export function JobItem({ row, showIssue = true }: { row: JobRow; showIssue?: boolean }) {
+  const { job, label, reason } = row;
+  return (
+    <li className="work-row">
+      <div className="work-row-head">
+        <RowLink target={{ kind: 'job', id: String(job.id) }}>
+          job #{job.id} {job.title}
+        </RowLink>
+        <Label label={label} />
+      </div>
+      <p className="work-meta">
+        {job.project_id} · <Time at={job.updated_at} />
+        {showIssue && job.issue_id !== null && ` · issue #${job.issue_id}`}
+      </p>
+      {reason && <p className="work-meta">{reason}</p>}
+    </li>
+  );
+}
+
+export function JobList({ rows, empty, showIssue }: { rows: JobRow[]; empty: string; showIssue?: boolean }) {
+  if (rows.length === 0) return <Empty>{empty}</Empty>;
+  return (
+    <ul className="work-list">
+      {rows.map((row) => (
+        <JobItem key={row.job.id} row={row} showIssue={showIssue} />
+      ))}
+    </ul>
+  );
+}
+
+export function IssueList({ rows, empty }: { rows: IssueRow[]; empty: string }) {
+  if (rows.length === 0) return <Empty>{empty}</Empty>;
+  return (
+    <ul className="work-list">
+      {rows.map(({ issue, summary }) => (
+        <li key={issue.id} className="work-row">
+          <div className="work-row-head">
+            <RowLink target={{ kind: 'issue', id: String(issue.id) }}>
+              issue #{issue.id} {issue.title}
+            </RowLink>
+          </div>
+          <p className="work-meta">
+            {issue.project_ids.join(', ')}
+            {summary && ` · ${summary}`}
+            {issue.parent_id !== null && ` · ↳ issue #${issue.parent_id}`}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A release PR link with its staged jobs. */
+export function ReleaseJobs({ row }: { row: ReleaseRow }) {
+  return (
+    <ul className="work-sublist">
+      {row.jobs.map((job) => (
+        <li key={job.id} className="work-row">
+          <RowLink target={{ kind: 'job', id: String(job.id) }}>
+            job #{job.id} {job.title}
+          </RowLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Loads with `createLoad` now and every minute while the tab is visible; starts over when `key` changes. */
+export function useRefresh<T>(key: string, createLoad: () => () => Promise<T | null>): WorkState<T> {
+  const [state, setState] = useState<WorkState<T>>({ data: null, lastSuccess: null, failed: false });
+  useEffect(() => {
+    setState({ data: null, lastSuccess: null, failed: false });
+    return startRefresh(createLoad(), setState, document);
+  }, [key]);
+  return state;
+}

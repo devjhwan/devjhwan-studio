@@ -1,0 +1,288 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Issue, IssueDetail, Job, JobDetail, Project } from '../lib/work/board';
+import { REFRESH_MS } from '../lib/work/refresh';
+import WorkBoard from './WorkBoard';
+import WorkDetailPage from './WorkDetailPage';
+import { SLIDE_MS } from './WorkPanel';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const AT = '2026-12-17T09:00:00Z';
+const projects: Project[] = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' }];
+
+function job(fields: Partial<Job>): Job {
+  return { id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, updated_at: AT, ...fields };
+}
+function jobDetail(fields: Partial<JobDetail>): JobDetail {
+  return { ...job({}), request: 'r', criteria: ['c'], depends: [], revises: null, revised_by: [], created_at: AT, runs: [], events: [], ...fields };
+}
+function issue(fields: Partial<Issue>): Issue {
+  return { id: 1, title: 'An issue', project_ids: ['studio'], parent_id: null, state: 'open', updated_at: AT, ...fields };
+}
+function issueDetail(fields: Partial<IssueDetail>): IssueDetail {
+  return { ...issue({}), body: '', close_reason: null, closed_at: null, created_at: AT, ...fields };
+}
+const page = (contents: unknown[]) => ({ contents, total_pages: contents.length ? 1 : 0 });
+
+/** The MAO data behind the fake /api/work. */
+const JOBS = {
+  35: jobDetail({ id: 35, title: 'Panels', state: 'running', issue_id: 15 }),
+  36: jobDetail({ id: 36, title: 'Unlinked', state: 'queued' }),
+  37: jobDetail({ id: 37, title: 'Staged', state: 'staged', release_pr: 9 }),
+};
+const ISSUES = {
+  12: issueDetail({ id: 12, title: 'Parent' }),
+  15: issueDetail({ id: 15, title: 'Work screen', parent_id: 12 }),
+};
+
+/** A fake /api/work answering from JOBS and ISSUES, with ETags and 304s; `fail` makes every request answer 502. */
+function fakeApi() {
+  const api = { fail: false, gone: new Set<string>(), fetch: vi.fn() };
+  api.fetch.mockImplementation(async (input: string, init: RequestInit) => {
+    if (api.fail) return new Response('', { status: 502 });
+    const url = new URL(input, 'https://studio.example');
+    const q = url.searchParams;
+    const path = url.pathname.replace('/api/work/', '');
+    let body: unknown;
+    const id = /^(jobs|issues)\/(\d+)$/.exec(path);
+    if (id) {
+      if (api.gone.has(path)) return new Response('', { status: 404 });
+      body = (id[1] === 'jobs' ? JOBS : ISSUES)[Number(id[2]) as never];
+      if (!body) return new Response('', { status: 404 });
+    } else if (path === 'projects') {
+      body = projects;
+    } else if (path === 'jobs') {
+      body = page(Object.values(JOBS).filter((j) =>
+        (!q.has('state') || j.state === q.get('state')) && (!q.has('issue_id') || String(j.issue_id) === q.get('issue_id'))));
+    } else {
+      body = page(Object.values(ISSUES).filter((i) =>
+        (!q.has('state') || i.state === q.get('state')) && (!q.has('parent_id') || String(i.parent_id) === q.get('parent_id'))));
+    }
+    const etag = `"${JSON.stringify(body).length}"`;
+    if (new Headers(init.headers).get('if-none-match') === etag) return new Response(null, { status: 304 });
+    return Response.json(body, { headers: { etag } });
+  });
+  return api;
+}
+
+let api: ReturnType<typeof fakeApi>;
+let root: Root;
+let container: HTMLElement;
+let wide: boolean;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-12-17T10:00:00Z') });
+  api = fakeApi();
+  vi.stubGlobal('fetch', api.fetch);
+  wide = true;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 768px)' && wide,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  container = document.createElement('div');
+  document.body.append(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+
+async function show(element: React.ReactElement) {
+  root = createRoot(container);
+  act(() => root.render(element));
+  await settle();
+}
+
+const $ = (selector: string) => container.querySelector<HTMLElement>(selector);
+const panel = () => $('.work-panel');
+const rowLink = (label: string) =>
+  [...container.querySelectorAll<HTMLAnchorElement>('.work-row-link')].find((a) => a.textContent?.startsWith(label))!;
+
+/** Clicks like a person: returns whether the browser would have followed the link (jsdom cannot navigate). */
+async function click(element: Element, init: MouseEventInit = {}) {
+  let followed = false;
+  const record = (event: Event) => {
+    followed = !event.defaultPrevented;
+    event.preventDefault();
+  };
+  document.addEventListener('click', record);
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init }));
+  });
+  document.removeEventListener('click', record);
+  await settle();
+  return followed;
+}
+
+const pathText = () => panel()?.querySelector('.work-panel-path')?.textContent;
+const pathLinks = () => [...panel()!.querySelectorAll<HTMLAnchorElement>('.work-panel-path a')].map((a) => a.getAttribute('href'));
+
+describe('panels on the first screen', () => {
+  it.each([
+    ['job #35', 'issue #15 > job #35', ['/work/issues/15', '/work/jobs/35'], 'Panels'],
+    ['job #36', 'job #36', ['/work/jobs/36'], 'Unlinked'],
+    ['job #37', 'job #37', ['/work/jobs/37'], 'Staged'],
+    ['issue #15', 'issue #12 > issue #15', ['/work/issues/12', '/work/issues/15'], 'Work screen'],
+    ['issue #12', 'issue #12', ['/work/issues/12'], 'Parent'],
+  ])('opens %s in a panel without leaving the screen, with the path %s', async (row, path, links, title) => {
+    await show(<WorkBoard />);
+    expect(await click(rowLink(row))).toBe(false);
+    expect(panel()).not.toBeNull();
+    expect(pathText()).toBe(path);
+    expect(pathLinks()).toEqual(links);
+    expect(panel()!.querySelector('h2')?.textContent).toBe(title);
+    expect(container.textContent).toContain('Active jobs'); // the screen stays
+  });
+
+  it('lets a click with a modifier key follow the link', async () => {
+    await show(<WorkBoard />);
+    expect(await click(rowLink('job #35'), { ctrlKey: true })).toBe(true);
+    expect(panel()).toBeNull();
+  });
+
+  it('slides in from the right at 768px and wider, with ">" at its top left that slides it out', async () => {
+    await show(<WorkBoard />);
+    await click(rowLink('job #35'));
+    expect(panel()!.className).toBe('work-panel work-panel--side');
+    expect($('.work-panel-backdrop')).toBeNull();
+    const top = panel()!.querySelector('.work-panel-top')!;
+    expect(top.firstElementChild?.textContent).toBe('>');
+    await click(top.firstElementChild!);
+    expect(panel()!.className).toContain('is-closing');
+    await act(() => vi.advanceTimersByTimeAsync(SLIDE_MS));
+    expect(panel()).toBeNull();
+  });
+
+  it('is a popup below 768px, with an X at its top right that closes it', async () => {
+    wide = false;
+    await show(<WorkBoard />);
+    await click(rowLink('job #35'));
+    expect(panel()!.className).toBe('work-panel work-panel--popup');
+    expect($('.work-panel-backdrop')).not.toBeNull();
+    const top = panel()!.querySelector('.work-panel-top')!;
+    expect(top.lastElementChild?.textContent).toBe('×');
+    expect(top.lastElementChild?.getAttribute('aria-label')).toBe('Close');
+    await click(top.lastElementChild!);
+    expect(panel()).toBeNull();
+  });
+
+  it('closes on Escape', async () => {
+    wide = false;
+    await show(<WorkBoard />);
+    await click(rowLink('issue #15'));
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(panel()).toBeNull();
+  });
+
+  it('replaces the panel when another row is clicked', async () => {
+    await show(<WorkBoard />);
+    await click(rowLink('job #35'));
+    await click(rowLink('issue #12'));
+    expect(container.querySelectorAll('.work-panel')).toHaveLength(1);
+    expect(pathText()).toBe('issue #12');
+  });
+
+  it('never stacks panels: rows and links inside a panel go to the detail page', async () => {
+    await show(<WorkBoard />);
+    await click(rowLink('issue #15'));
+    const inner = [...panel()!.querySelectorAll<HTMLAnchorElement>('.work-row-link')];
+    expect(inner.map((a) => a.getAttribute('href'))).toEqual(['/work/jobs/35']);
+    expect(await click(inner[0])).toBe(true);
+    expect(pathText()).toBe('issue #12 > issue #15');
+    const links = [...panel()!.querySelectorAll<HTMLAnchorElement>('a')].map((a) => a.getAttribute('href'));
+    expect(links.every((href) => href?.startsWith('/work/'))).toBe(true);
+  });
+
+  it('shows "job #n not found" when MAO no longer has the job', async () => {
+    await show(<WorkBoard />);
+    api.gone.add('jobs/36');
+    await click(rowLink('job #36'));
+    expect(panel()!.textContent).toBe('>job #36job #36 not found');
+  });
+});
+
+describe('panels on detail pages', () => {
+  it("opens an issue page's child issue rows in a panel", async () => {
+    await show(<WorkDetailPage kind="issue" id="12" />);
+    expect(await click(rowLink('issue #15'))).toBe(false);
+    expect(pathText()).toBe('issue #12 > issue #15');
+  });
+
+  it("opens an issue page's linked job rows in a panel; its summary links go straight to other pages", async () => {
+    await show(<WorkDetailPage kind="issue" id="15" />);
+    expect(await click(rowLink('job #35'))).toBe(false);
+    expect(pathText()).toBe('issue #15 > job #35');
+    const parent = [...container.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.getAttribute('href') === '/work/issues/12')!;
+    expect(await click(parent)).toBe(true);
+  });
+
+  it("opens a project page's job and issue rows in a panel", async () => {
+    await show(<WorkDetailPage kind="project" id="studio" />);
+    await click(rowLink('job #37'));
+    expect(pathText()).toBe('job #37');
+    await click(rowLink('issue #15'));
+    expect(pathText()).toBe('issue #12 > issue #15');
+  });
+
+  it('shows "Show all" for the full event list on a job page', async () => {
+    JOBS[35].events = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, type: `e${i + 1}`, detail: '', actor: null, at: AT }));
+    try {
+      await show(<WorkDetailPage kind="job" id="35" />);
+      const events = () => container.querySelectorAll('.work-section:last-child li').length;
+      expect(events()).toBe(10);
+      await click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Show all')!);
+      expect(events()).toBe(12);
+      expect(container.textContent).not.toContain('Show all');
+    } finally {
+      JOBS[35].events = [];
+    }
+  });
+});
+
+describe('refresh of detail pages and panels', () => {
+  it('refreshes a panel every minute with If-None-Match and shows "Couldn\'t refresh" when it fails', async () => {
+    await show(<WorkBoard />);
+    await click(rowLink('job #35'));
+    const detailCalls = () => api.fetch.mock.calls.filter(([url]) => url === '/api/work/jobs/35');
+    expect(detailCalls()).toHaveLength(1);
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+    expect(detailCalls()).toHaveLength(2);
+    expect(new Headers(detailCalls()[1][1].headers).get('if-none-match')).toMatch(/^"/);
+    api.fail = true;
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+    expect(panel()!.querySelector('.work-banner')?.textContent).toBe("Couldn't refresh · 10:01");
+    expect(panel()!.querySelector('h2')?.textContent).toBe('Panels');
+  });
+
+  it('stops while the tab is hidden', async () => {
+    let state: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => state);
+    await show(<WorkDetailPage kind="issue" id="15" />);
+    const calls = () => api.fetch.mock.calls.filter(([url]) => url === '/api/work/issues/15').length;
+    expect(calls()).toBe(1);
+    state = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS * 3));
+    expect(calls()).toBe(1);
+    state = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(calls()).toBe(2);
+  });
+
+  it('shows "issue #n not found" on a page for an unknown id', async () => {
+    await show(<WorkDetailPage kind="issue" id="404" />);
+    expect(container.textContent).toBe('issue #404 not found');
+  });
+});

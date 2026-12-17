@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { buildColumns, labelOf, type Issue, type Job, type Project } from './board';
+import {
+  buildColumns,
+  childIssues,
+  issueJobRows,
+  labelOf,
+  latestFinished,
+  runTokens,
+  stateLabel,
+  workPr,
+  type Issue,
+  type Job,
+  type JobDetail,
+  type Project,
+  type Run,
+} from './board';
 
 let nextId = 1;
 function job(fields: Partial<Job>): Job {
@@ -17,12 +31,14 @@ function job(fields: Partial<Job>): Job {
 }
 
 function issue(fields: Partial<Issue> & { id: number }): Issue {
-  return { title: 'An issue', project_ids: ['studio'], parent_id: null, updated_at: '2026-12-01T00:00:00Z', ...fields };
+  return {
+    title: 'An issue', project_ids: ['studio'], parent_id: null, state: 'open', updated_at: '2026-12-01T00:00:00Z', ...fields,
+  };
 }
 
 const projects: Project[] = [
-  { id: 'studio', repo: 'devjhwan/devjhwan-studio' },
-  { id: 'mao', repo: 'devjhwan/mao-server' },
+  { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' },
+  { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '' },
 ];
 
 describe('labelOf', () => {
@@ -38,6 +54,20 @@ describe('labelOf', () => {
     [{ state: 'cancelled' }, null],
   ] as const)('%o is %s', (fields, label) => {
     expect(labelOf(job(fields))).toBe(label);
+  });
+});
+
+describe('stateLabel', () => {
+  it.each([
+    [{ state: 'running' }, 'In progress'],
+    [{ state: 'queued' }, 'Queued'],
+    [{ state: 'failed' }, 'Blocked'],
+    [{ state: 'checking', detail: 'needs a person: merge conflict' }, 'Blocked'],
+    [{ state: 'staged' }, 'Staged'],
+    [{ state: 'released' }, 'Released'],
+    [{ state: 'cancelled' }, 'Cancelled'],
+  ] as const)('%o is %s', (fields, label) => {
+    expect(stateLabel(job(fields))).toBe(label);
   });
 });
 
@@ -90,25 +120,87 @@ describe('Open issues', () => {
   });
 });
 
-describe('Unlinked jobs', () => {
-  it('lists jobs without an issue: Blocked, In progress, Queued, newest first within each', () => {
+describe('Active jobs', () => {
+  it('lists every In progress, Queued or Blocked job, linked or not: Blocked, In progress, Queued, newest first within each', () => {
     const jobs = [
       job({ id: 1, state: 'queued', updated_at: '2026-12-01T00:00:00Z' }),
       job({ id: 2, state: 'queued', updated_at: '2026-12-04T00:00:00Z' }),
       job({ id: 3, state: 'running', updated_at: '2026-12-02T00:00:00Z' }),
       job({ id: 4, state: 'failed', detail: 'tests failed\nsee the log', updated_at: '2026-12-01T00:00:00Z' }),
       job({ id: 5, state: 'checking', detail: 'needs a person: review\nmore', updated_at: '2026-12-03T00:00:00Z' }),
-      job({ id: 6, state: 'running', issue_id: 9 }),
+      job({ id: 6, state: 'running', issue_id: 9, updated_at: '2026-12-01T00:00:00Z' }),
       job({ id: 7, state: 'staged' }),
       job({ id: 8, state: 'cancelled' }),
+      job({ id: 9, state: 'released' }),
     ];
-    const rows = buildColumns(jobs, [], projects).unlinked;
+    const rows = buildColumns(jobs, [], projects).active;
     expect(rows.map((r) => [r.job.id, r.label, r.reason])).toEqual([
       [5, 'Blocked', 'needs a person: review'],
       [4, 'Blocked', 'tests failed'],
       [3, 'In progress', null],
+      [6, 'In progress', null],
       [2, 'Queued', null],
       [1, 'Queued', null],
     ]);
+  });
+});
+
+describe('issue details', () => {
+  it("orders an issue's jobs: In progress, Queued and Blocked, then Staged, then Released and Cancelled", () => {
+    const jobs = [
+      job({ id: 1, state: 'released', updated_at: '2026-12-09T00:00:00Z' }),
+      job({ id: 2, state: 'staged', updated_at: '2026-12-08T00:00:00Z' }),
+      job({ id: 3, state: 'queued', updated_at: '2026-12-01T00:00:00Z' }),
+      job({ id: 4, state: 'cancelled', updated_at: '2026-12-02T00:00:00Z' }),
+      job({ id: 5, state: 'failed', updated_at: '2026-12-03T00:00:00Z' }),
+      job({ id: 6, state: 'running', updated_at: '2026-12-02T00:00:00Z' }),
+    ];
+    expect(issueJobRows(jobs).map((r) => [r.job.id, r.label])).toEqual([
+      [5, 'Blocked'],
+      [6, 'In progress'],
+      [3, 'Queued'],
+      [2, 'Staged'],
+      [1, 'Released'],
+      [4, 'Cancelled'],
+    ]);
+  });
+
+  it('lists child issues open first', () => {
+    const children = [
+      issue({ id: 1, state: 'closed', updated_at: '2026-12-09T00:00:00Z' }),
+      issue({ id: 2, updated_at: '2026-12-01T00:00:00Z' }),
+      issue({ id: 3, updated_at: '2026-12-02T00:00:00Z' }),
+    ];
+    expect(childIssues(children).map((i) => i.id)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('project details', () => {
+  it('keeps the newest released or cancelled jobs', () => {
+    const jobs = [
+      job({ id: 1, state: 'released', updated_at: '2026-12-01T00:00:00Z' }),
+      job({ id: 2, state: 'cancelled', updated_at: '2026-12-03T00:00:00Z' }),
+      job({ id: 3, state: 'released', updated_at: '2026-12-02T00:00:00Z' }),
+    ];
+    expect(latestFinished(jobs, 2).map((r) => r.job.id)).toEqual([2, 3]);
+  });
+});
+
+describe('job details', () => {
+  const run = (fields: Partial<Run>): Run => ({
+    id: 1, kind: 'implement', started_at: '2026-12-01T00:00:00Z', pr: null, session_url: null, input_tokens: null,
+    output_tokens: null, cache_write_tokens: null, cache_read_tokens: null, cost_usd: null, ...fields,
+  });
+
+  it('takes the work PR from the latest implement run', () => {
+    const detail = (runs: Run[]) => ({ ...job({}), runs }) as JobDetail;
+    expect(workPr(detail([run({ pr: 4 }), run({ kind: 'qa', pr: 9 }), run({ pr: 5 })]))).toBe(5);
+    expect(workPr(detail([run({ pr: 4 }), run({ pr: null })]))).toBeNull();
+    expect(workPr(detail([]))).toBeNull();
+  });
+
+  it('adds up all tokens of a run, or null before they are known', () => {
+    expect(runTokens(run({ input_tokens: 10, output_tokens: 5, cache_write_tokens: 100, cache_read_tokens: 1000 }))).toBe(1115);
+    expect(runTokens(run({}))).toBeNull();
   });
 });
