@@ -1,7 +1,30 @@
 #!/usr/bin/env bash
-# The project's check. CI runs this file as the "test" check.
-# Replace the line below with the commands that test this project.
-# CI installs nothing: install the project's dependencies here first
-# (e.g. python -m pip install -r requirements.txt), then run the tests.
+# The project's check. CI runs this file as the "test" check and installs nothing itself.
 set -euo pipefail
-echo "No tests yet."
+cd "$(dirname "$0")"
+
+# Use the Node version pinned in .nvmrc. If the runner has a different one,
+# download that exact release from nodejs.org and verify its checksum.
+NODE_VERSION="$(tr -d '[:space:]' < .nvmrc)"
+if [ "$(node --version 2>/dev/null || true)" != "v${NODE_VERSION}" ]; then
+  NODE_DIST="node-v${NODE_VERSION}-linux-x64"
+  NODE_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/${NODE_DIST}"
+  if [ ! -x "${NODE_DIR}/bin/node" ]; then
+    echo "Installing Node ${NODE_VERSION}"
+    work="$(mktemp -d)"
+    base="https://nodejs.org/dist/v${NODE_VERSION}"
+    curl -sSfL -o "${work}/${NODE_DIST}.tar.xz" "${base}/${NODE_DIST}.tar.xz"
+    curl -sSfL -o "${work}/SHASUMS256.txt" "${base}/SHASUMS256.txt"
+    (cd "$work" && grep " ${NODE_DIST}.tar.xz\$" SHASUMS256.txt | sha256sum -c -)
+    mkdir -p "$NODE_DIR"
+    tar -xJf "${work}/${NODE_DIST}.tar.xz" -C "$NODE_DIR" --strip-components=1
+    rm -rf "$work"
+  fi
+  export PATH="${NODE_DIR}/bin:${PATH}"
+fi
+echo "Node $(node --version), npm $(npm --version)"
+
+npm ci
+npx astro check
+npx vitest run
+npx astro build
