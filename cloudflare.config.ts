@@ -2,11 +2,12 @@
 // The adapter adds the entrypoint and the static-assets binding itself.
 // Account id and API token are never stored here: the deploy workflow passes
 // them as CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.
+// Mode `staging` (`--mode staging`) deploys the separate staging Worker.
 import { defineConfig } from 'cf/config';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
-    name: 'devjhwan-studio',
+    name: mode === 'staging' ? 'devjhwan-studio-staging' : 'devjhwan-studio',
     compatibilityDate: '2026-12-10',
   },
-});
+}));

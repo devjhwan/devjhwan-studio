@@ -27,8 +27,12 @@ echo "Node $(node --version), npm $(npm --version)"
 npm ci
 npx astro check
 npx vitest run
-npx astro build
 
-# Check that the build output is deployable without deploying. The Cloudflare
-# credentials are removed so this never reaches an account.
+# Check that the build output is deployable without deploying, for the default
+# build (Worker devjhwan-studio) and the staging-mode build (Worker
+# devjhwan-studio-staging). The Cloudflare credentials are removed so this
+# never reaches an account.
+npx astro build
 env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx cf deploy --prebuilt --dry-run
+npx astro build --mode staging
+env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx cf deploy --prebuilt --dry-run --mode staging
