@@ -1,24 +1,32 @@
-# Deploys main to the devjhwan-studio Worker on workers.dev.
-# Runs only on pushes to main. The secrets live in the `production` environment,
-# which is limited to main, so workflows on other branches cannot read them.
+# Deploys main to the devjhwan-studio Worker and staging to the
+# devjhwan-studio-staging Worker on workers.dev.
+# The secrets live in the `production` environment (limited to main) and the
+# `staging` environment (limited to staging), so workflows on other branches
+# cannot read them. Both environments use the same secret names.
 name: deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
 
 permissions:
   contents: read
 
+# One group per branch: deploys of the same branch run one at a time, and main
+# and staging deploys never cancel or wait for each other.
 concurrency:
-  group: deploy-production
+  group: deploy-${{ github.ref_name == 'main' && 'production' || 'staging' }}
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     timeout-minutes: 15
+    env:
+      # Empty for main (cf's default mode, Worker devjhwan-studio); `staging`
+      # selects the staging Worker. Build and deploy must use the same mode.
+      CF_MODE: ${{ github.ref_name == 'staging' && 'staging' || '' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -27,7 +35,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci
-      - run: npm run build
+      - run: npm run build -- ${CF_MODE:+--mode "$CF_MODE"}
       # MAO_READ_TOKEN becomes a Worker secret through a JSON file written in the
       # runner's temp directory (never in the checkout), readable only by the runner
       # user, never printed, and deleted when the step ends.
@@ -41,4 +49,4 @@ jobs:
           trap 'rm -f "$secrets_file"' EXIT
           umask 077
           node -e 'process.stdout.write(JSON.stringify({ MAO_READ_TOKEN: process.env.MAO_READ_TOKEN }))' > "$secrets_file"
-          env -u MAO_READ_TOKEN npx cf deploy --prebuilt --secrets-file "$secrets_file"
+          env -u MAO_READ_TOKEN npx cf deploy --prebuilt ${CF_MODE:+--mode "$CF_MODE"} --secrets-file "$secrets_file"
