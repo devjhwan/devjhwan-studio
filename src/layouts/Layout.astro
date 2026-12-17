@@ -7,9 +7,11 @@ interface Props {
   title: string;
   /** "text" (720px, the default) for reading pages; "wide" (1200px) for pages such as /work. */
   width?: 'text' | 'wide';
+  /** false when the page renders its own h1 instead of the title. */
+  heading?: boolean;
 }
 
-const { title, width = 'text' } = Astro.props;
+const { title, width = 'text', heading = true } = Astro.props;
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
@@ -24,7 +26,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
   <body class:list={['page', { 'page--wide': width === 'wide' }]}>
     <Header currentPath={currentPath} />
     <main>
-      <h1>{title}</h1>
+      {heading && <h1>{title}</h1>}
       <slot />
     </main>
     <Footer />

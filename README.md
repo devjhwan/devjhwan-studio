@@ -68,6 +68,10 @@ links to Profile, Projects and Blog (the menu is in `src/routes.ts`); `/work` is
 not in the menu and is reached by its address. A page passes `width="wide"` to
 the layout for the 1200px column instead of the 720px text column.
 
+The Profile page (`/`) is built from `src/content/profile.ts`: name, role,
+intro, stack, location, links and featured projects. Change that file to
+change the page; the markup is in `src/components/Profile.tsx`.
+
 ## Design rules
 
 All styles live in `src/styles/global.css` and use only the CSS custom

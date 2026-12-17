@@ -1,5 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Profile from '../components/Profile';
+import { profile } from '../content/profile';
 ---
 
-<Layout title="Profile" />
+<Layout title="Profile" heading={false}>
+  <Profile profile={profile} />
+</Layout>

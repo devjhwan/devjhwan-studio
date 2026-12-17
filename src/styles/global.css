@@ -194,6 +194,61 @@ main {
   margin: 0;
 }
 
+/* Profile (/): role, stack labels, links and featured project cards. */
+.profile-role {
+  color: var(--color-muted);
+  font-size: var(--font-size-h3);
+}
+
+.profile-stack,
+.profile-links,
+.profile-projects {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.profile-stack,
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.profile-stack {
+  gap: var(--space-2);
+}
+
+.profile-stack li {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  font-family: var(--font-mono);
+}
+
+.profile-location {
+  color: var(--color-muted);
+}
+
+.profile-projects {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.profile-project {
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+}
+
+.profile-project h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-heading);
+}
+
+.profile-project p {
+  margin: 0;
+}
+
 /* /work: three columns of lists, stacked below 768px. */
 .work-banner {
   padding: var(--space-3) var(--space-4);
