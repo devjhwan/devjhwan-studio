@@ -28,3 +28,7 @@ npm ci
 npx astro check
 npx vitest run
 npx astro build
+
+# Check that the build output is deployable without deploying. The Cloudflare
+# credentials are removed so this never reaches an account.
+env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx cf deploy --prebuilt --dry-run
