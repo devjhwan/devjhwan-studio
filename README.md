@@ -15,8 +15,20 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/blog`     | Blog list                |
 | `/work`     | Work screen (placeholder) |
 
-The route list lives in `src/routes.ts`; every page uses the shared layout in
-`src/layouts/Layout.astro`, whose header links to all routes.
+Every page uses the shared layout in `src/layouts/Layout.astro`. Its header
+links to Profile, Projects and Blog (the menu is in `src/routes.ts`); `/work` is
+not in the menu and is reached by its address. A page passes `width="wide"` to
+the layout for the 1200px column instead of the 720px text column.
+
+## Design rules
+
+All styles live in `src/styles/global.css` and use only the CSS custom
+properties defined at its top: colours (light values, with dark values that
+follow the device's `prefers-color-scheme`), the eight spacing steps (4–64px),
+the two content widths, the system font stacks and the heading sizes. The one
+breakpoint is 768px. Every text colour has at least 4.5:1 contrast against the
+background in both light and dark. No font files, font service or CSS framework
+is used.
 
 ## Requirements
 
