@@ -1,14 +1,28 @@
 /**
- * The /api/work relay: forwards three read-only list requests to MAO with the
- * Worker's read token. Nothing else of the visitor's request reaches MAO.
+ * The /api/work relay: forwards read-only requests (three lists, one job, one
+ * issue) to MAO with the Worker's read token. Nothing else of the visitor's
+ * request reaches MAO.
  */
 
 export const MAO_URL = 'https://mao-server.onrender.com';
 
-const PATHS = new Set(['jobs', 'issues', 'projects']);
-const PARAMS = ['state', 'page', 'size', 'project_id'];
+/** /api/work/jobs, /issues, /projects, and /jobs/{id} or /issues/{id} with a digits-only id. */
+const PATH = /^\/api\/work\/(?:jobs|issues|projects|(?:jobs|issues)\/\d+)$/;
+const DIGITS = /^\d+$/;
+/** The query parameters passed on to the lists, each with the form its values must have; other values are dropped. */
+const PARAMS: Record<string, (value: string) => boolean> = {
+  state: () => true,
+  page: () => true,
+  size: () => true,
+  project_id: () => true,
+  q: (value) => value.length <= 200,
+  parent_id: (value) => DIGITS.test(value),
+  issue_id: (value) => DIGITS.test(value),
+  top_level: (value) => value === 'true' || value === 'false',
+};
 /** One answer for every MAO failure, so visitors cannot tell the causes apart. */
 const UNAVAILABLE = 'The work server is unavailable.';
+const NOT_FOUND = { message: 'Not found' };
 
 export interface RelayOptions {
   /** The read-scope MAO token (the MAO_READ_TOKEN secret). */
@@ -27,13 +41,12 @@ function json(status: number, body: object, headers: Record<string, string> = {}
 
 export async function relay(request: Request, { token, fetch, log }: RelayOptions): Promise<Response> {
   const url = new URL(request.url);
-  const match = /^\/api\/work\/([a-z]+)$/.exec(url.pathname);
-  if (!match || !PATHS.has(match[1])) return json(404, { message: 'Not found' });
+  if (!PATH.test(url.pathname)) return json(404, NOT_FOUND);
   if (request.method !== 'GET') return json(405, { message: 'Method not allowed' }, { allow: 'GET' });
 
-  const target = new URL(`/${match[1]}`, MAO_URL);
-  for (const name of PARAMS) {
-    for (const value of url.searchParams.getAll(name)) target.searchParams.append(name, value);
+  const target = new URL(url.pathname.slice('/api/work'.length), MAO_URL);
+  for (const [name, valid] of Object.entries(PARAMS)) {
+    for (const value of url.searchParams.getAll(name)) if (valid(value)) target.searchParams.append(name, value);
   }
   if (!token) {
     log('work relay: MAO_READ_TOKEN is not set');
@@ -52,6 +65,7 @@ export async function relay(request: Request, { token, fetch, log }: RelayOption
     log(`work relay: MAO did not respond to GET ${target.pathname}: ${error instanceof Error ? error.message : 'unknown error'}`);
     return json(502, { message: UNAVAILABLE });
   }
+  if (answer.status === 404) return json(404, NOT_FOUND);
   if (answer.status !== 200 && answer.status !== 304) {
     log(`work relay: MAO answered ${answer.status} to GET ${target.pathname}`);
     return json(502, { message: UNAVAILABLE });

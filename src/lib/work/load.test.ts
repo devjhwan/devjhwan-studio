@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLoader } from './load';
+import { createLoader, issueLoader, jobLoader, MISSING, projectLoader } from './load';
 
-/** A fake /api/work: pages of `lists[url without page]`, ETag per page, 304 when If-None-Match matches. */
-function fakeApi(lists: Record<string, unknown[]>) {
+/**
+ * A fake /api/work: pages of `lists[url without page]`, `records[path]` as it
+ * is (404 for a record path it lacks), ETag per page, 304 when If-None-Match matches.
+ */
+function fakeApi(lists: Record<string, unknown[]>, records: Record<string, unknown> = {}) {
   const etags = new Map<string, number>();
   const fetch = vi.fn(async (input: string, init: RequestInit) => {
     const url = new URL(input, 'https://studio.example');
@@ -10,8 +13,9 @@ function fakeApi(lists: Record<string, unknown[]>) {
     url.searchParams.delete('page');
     url.searchParams.delete('size');
     const key = `${url.pathname.replace('/api/work/', '')}${url.search}`;
+    if (key.includes('/') && !(key in records)) return Response.json({ message: 'Not found' }, { status: 404 });
     const items = lists[key] ?? [];
-    const body = key === 'projects' ? items : {
+    const body = key in records ? records[key] : key === 'projects' ? items : {
       contents: items.slice((page - 1) * 100, page * 100),
       total_pages: Math.ceil(items.length / 100),
     };
@@ -65,5 +69,56 @@ describe('createLoader', () => {
   it('rejects when a request fails', async () => {
     const load = createLoader((async () => new Response('', { status: 502 })) as never);
     await expect(load()).rejects.toThrow();
+  });
+});
+
+describe('detail loaders', () => {
+  const projects = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' }];
+
+  it('loads a job and the projects', async () => {
+    const { fetch } = fakeApi({ projects }, { 'jobs/35': { id: 35 } });
+    expect(await jobLoader(fetch as never, '35')()).toEqual({ job: { id: 35 }, projects });
+    expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/work/jobs/35');
+  });
+
+  it('loads an issue, its child issues by parent_id and its jobs by issue_id', async () => {
+    const { fetch } = fakeApi(
+      { 'issues?parent_id=12': [{ id: 15 }], 'jobs?issue_id=12': [{ id: 35 }] },
+      { 'issues/12': { id: 12 } },
+    );
+    expect(await issueLoader(fetch as never, '12')()).toEqual({ issue: { id: 12 }, children: [{ id: 15 }], jobs: [{ id: 35 }] });
+  });
+
+  it("loads a project's staged jobs, open issues and newest 10 released and cancelled jobs, and every active job", async () => {
+    const { fetch } = fakeApi({
+      projects,
+      'jobs?state=staged&project_id=studio': [{ id: 1 }],
+      'issues?state=open&project_id=studio': [{ id: 2 }],
+      'jobs?state=released&project_id=studio': [{ id: 3 }],
+      'jobs?state=cancelled&project_id=studio': [{ id: 4 }],
+      'jobs?state=running': [{ id: 5 }],
+      'jobs?state=failed': [{ id: 6 }],
+    });
+    expect(await projectLoader(fetch as never, 'studio')()).toEqual({
+      project: projects[0], staged: [{ id: 1 }], issues: [{ id: 2 }], finished: [{ id: 3 }, { id: 4 }], active: [{ id: 5 }, { id: 6 }],
+    });
+    const urls = fetch.mock.calls.map(([url]) => url);
+    expect(urls).toContain('/api/work/jobs?state=released&project_id=studio&page=1&size=10');
+    expect(urls).toContain('/api/work/jobs?state=cancelled&project_id=studio&page=1&size=10');
+  });
+
+  it('resolves to MISSING for an unknown job, issue or project', async () => {
+    const { fetch } = fakeApi({ projects });
+    expect(await jobLoader(fetch as never, '999')()).toBe(MISSING);
+    expect(await issueLoader(fetch as never, '999')()).toBe(MISSING);
+    expect(await projectLoader(fetch as never, 'nope')()).toBe(MISSING);
+  });
+
+  it('resolves to null when nothing changed and rejects on any other failure', async () => {
+    const { fetch } = fakeApi({ projects }, { 'jobs/35': { id: 35 } });
+    const load = jobLoader(fetch as never, '35');
+    await load();
+    expect(await load()).toBeNull();
+    await expect(jobLoader((async () => new Response('', { status: 502 })) as never, '35')()).rejects.toThrow();
   });
 });

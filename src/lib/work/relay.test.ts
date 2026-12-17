@@ -25,7 +25,20 @@ describe('relay', () => {
     expect(sent().url).toBe(`${MAO_URL}/${path}`);
   });
 
-  it.each(['/api/work', '/api/work/', '/api/work/jobs/1', '/api/work/runs', '/api/work/jobs/', '/api/work/Jobs'])(
+  it.each(['jobs/35', 'issues/12'])('relays GET /api/work/%s to MAO', async (path) => {
+    const { call, sent } = setup(async () => Response.json({ id: 1 }, { headers: { etag: '"abc"' } }));
+    const response = await call(`/api/work/${path}`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 1 });
+    expect(sent().url).toBe(`${MAO_URL}/${path}`);
+  });
+
+  it.each([
+    '/api/work', '/api/work/', '/api/work/runs', '/api/work/jobs/', '/api/work/Jobs',
+    '/api/work/jobs/abc', '/api/work/jobs/-1', '/api/work/jobs/1.5', '/api/work/jobs/1%20', '/api/work/jobs/1/runs',
+    '/api/work/issues/x1', '/api/work/projects/studio', '/api/work/projects/studio/results', '/api/work/stats',
+    '/api/work/auth/tokens',
+  ])(
     'answers 404 for %s without calling MAO',
     async (path) => {
       const { call, fetch } = setup();
@@ -42,16 +55,43 @@ describe('relay', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('forwards only state, page, size and project_id', async () => {
+  it('forwards only state, page, size, project_id, q, parent_id, issue_id and top_level', async () => {
     const { call, sent } = setup();
-    await call('/api/work/jobs?state=queued&page=2&size=100&project_id=studio&q=secret&parent_id=1&token=x');
+    await call(
+      '/api/work/issues?state=open&page=2&size=100&project_id=studio&q=work%20screen&parent_id=12&issue_id=15&top_level=true&token=x&id=3',
+    );
     const url = new URL(sent().url);
     expect([...url.searchParams]).toEqual([
-      ['state', 'queued'],
+      ['state', 'open'],
       ['page', '2'],
       ['size', '100'],
       ['project_id', 'studio'],
+      ['q', 'work screen'],
+      ['parent_id', '12'],
+      ['issue_id', '15'],
+      ['top_level', 'true'],
     ]);
+  });
+
+  it('drops q, parent_id, issue_id and top_level values not in their form', async () => {
+    const { call, sent } = setup();
+    const long = 'x'.repeat(201);
+    await call(
+      `/api/work/jobs?q=${long}&q=${'y'.repeat(200)}&parent_id=1a&parent_id=-1&issue_id=&issue_id=2.0&issue_id=7&top_level=1&top_level=TRUE&top_level=false`,
+    );
+    const url = new URL(sent().url);
+    expect([...url.searchParams]).toEqual([
+      ['q', 'y'.repeat(200)],
+      ['issue_id', '7'],
+      ['top_level', 'false'],
+    ]);
+  });
+
+  it('passes a MAO 404 back as 404', async () => {
+    const { call, log } = setup(async () => Response.json({ error: { code: 'JOB_NOT_FOUND' } }, { status: 404 }));
+    const response = await call('/api/work/jobs/999');
+    expect(response.status).toBe(404);
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("replaces the visitor's Authorization with the read token and forwards no other visitor header", async () => {
@@ -85,7 +125,7 @@ describe('relay', () => {
     const answers = [];
     for (const answer of failures) {
       const { call, log } = setup(answer);
-      const response = await call('/api/work/jobs');
+      const response = await call('/api/work/jobs/35');
       answers.push({ status: response.status, body: await response.text() });
       expect(log).toHaveBeenCalledOnce();
       expect(log.mock.calls[0][0]).not.toContain(TOKEN);

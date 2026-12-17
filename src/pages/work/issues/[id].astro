@@ -1,0 +1,13 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import WorkDetailPage from '../../../components/WorkDetailPage';
+
+// Rendered on request; the page is only the shell and React loads the issue in the browser.
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+---
+
+<Layout title={`issue #${id}`} width="wide">
+  <WorkDetailPage client:load kind="issue" id={id} />
+</Layout>
