@@ -14,6 +14,7 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/projects` | Project list             |
 | `/blog`     | Blog list                |
 | `/work`     | Work screen              |
+| `/work/jobs`, `/work/issues` | All jobs, all issues |
 | `/work/jobs/{id}`, `/work/issues/{id}`, `/work/projects/{id}` | Job, issue and project details (Worker) |
 | `/api/work/*` | Read-only relay to MAO (Worker) |
 
@@ -34,6 +35,16 @@ job or issue row on any `/work` screen opens the same content in a panel: from
 the right with a ">" button at 768px and wider, as a popup with an X below. Its
 path ("issue #15 > job #35", "issue #12 > issue #15") and every link in it go
 to the detail pages; panels never stack.
+
+`/work/jobs` lists every job and `/work/issues` every issue, 20 a page in
+MAO's order, with Previous and Next and the position ("3 / 12"). Jobs can be
+filtered by project and MAO state (`queued` … `cancelled`) and show their label
+(In progress, Queued, Blocked, Staged, Released or Cancelled); issues by state
+(Open at first, Closed or all), project and top-level only, and show Open or
+Closed and "↳ issue #n" for a parent. Both have a search (MAO `q`, at most 200
+characters). The filters, search and page are kept only on the page: never in
+the address or in storage. Rows open the panel; closing it leaves the list as it
+was.
 
 Every view loads in the browser from `/api/work`, then again every minute with
 `If-None-Match` while the tab is visible. A failed refresh keeps what is shown

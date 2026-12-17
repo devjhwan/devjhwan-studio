@@ -170,3 +170,62 @@ export function projectLoader(fetch: typeof globalThis.fetch, id: string): () =>
     return { project, staged, active: activeLists.flat(), issues, finished: [...released.contents, ...cancelled.contents] };
   });
 }
+
+/** How many rows a /work/jobs or /work/issues page shows. */
+export const PAGE_SIZE = 20;
+/** The longest search MAO is sent. */
+export const SEARCH_MAX = 200;
+
+/** The filters, search and page of /work/jobs. An empty string means all. */
+export interface JobFilters {
+  project: string;
+  state: string;
+  q: string;
+  page: number;
+}
+
+/** The filters, search and page of /work/issues. An empty state means all. */
+export interface IssueFilters {
+  project: string;
+  state: '' | 'open' | 'closed';
+  topLevel: boolean;
+  q: string;
+  page: number;
+}
+
+/** One page of a list, with the projects for the project filter. */
+export interface ListData<T> {
+  items: T[];
+  totalPages: number;
+  projects: Project[];
+}
+
+function listQuery(project: string, q: string, page: number, extra: Record<string, string>): Record<string, string> {
+  const query: Record<string, string> = { ...extra };
+  if (project) query.project_id = project;
+  const search = q.trim().slice(0, SEARCH_MAX);
+  if (search) query.q = search;
+  return { ...query, page: String(page), size: String(PAGE_SIZE) };
+}
+
+/** The /api/work/jobs query of /work/jobs. */
+export const jobListQuery = (f: JobFilters) => listQuery(f.project, f.q, f.page, f.state ? { state: f.state } : {});
+
+/** The /api/work/issues query of /work/issues. */
+export const issueListQuery = (f: IssueFilters) =>
+  listQuery(f.project, f.q, f.page, { ...(f.state && { state: f.state }), ...(f.topLevel && { top_level: 'true' }) });
+
+/** One page of jobs or issues as MAO orders it, and the projects. */
+export function listLoader<T>(
+  fetch: typeof globalThis.fetch,
+  path: 'jobs' | 'issues',
+  query: Record<string, string>,
+): () => Promise<ListData<T> | null> {
+  return cachedLoader(fetch, async ({ get }) => {
+    const [list, projects] = await Promise.all([
+      get<Page<T>>(`/api/work/${path}?${new URLSearchParams(query)}`),
+      get<Project[]>('/api/work/projects'),
+    ]);
+    return { items: list.contents, totalPages: list.total_pages, projects };
+  });
+}

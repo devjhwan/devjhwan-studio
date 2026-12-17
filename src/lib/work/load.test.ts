@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLoader, issueLoader, jobLoader, MISSING, projectLoader } from './load';
+import { createLoader, issueListQuery, issueLoader, jobListQuery, jobLoader, listLoader, MISSING, projectLoader } from './load';
 
 /**
  * A fake /api/work: pages of `lists[url without page]`, `records[path]` as it
@@ -120,5 +120,31 @@ describe('detail loaders', () => {
     await load();
     expect(await load()).toBeNull();
     await expect(jobLoader((async () => new Response('', { status: 502 })) as never, '35')()).rejects.toThrow();
+  });
+});
+
+describe('list pages', () => {
+  it('builds the /work/jobs query from the filters, search and page', () => {
+    expect(jobListQuery({ project: '', state: '', q: '', page: 1 })).toEqual({ page: '1', size: '20' });
+    expect(jobListQuery({ project: 'studio', state: 'failed', q: '  panel ', page: 3 })).toEqual({
+      state: 'failed', project_id: 'studio', q: 'panel', page: '3', size: '20',
+    });
+    expect(jobListQuery({ project: '', state: '', q: 'x'.repeat(250), page: 1 }).q).toHaveLength(200);
+  });
+
+  it('builds the /work/issues query from the filters, search and page', () => {
+    expect(issueListQuery({ project: '', state: 'open', topLevel: false, q: '', page: 1 })).toEqual({ state: 'open', page: '1', size: '20' });
+    expect(issueListQuery({ project: 'mao', state: '', topLevel: true, q: 'relay', page: 2 })).toEqual({
+      top_level: 'true', project_id: 'mao', q: 'relay', page: '2', size: '20',
+    });
+  });
+
+  it('loads one page as MAO orders it, its page count and the projects, then answers null on 304', async () => {
+    const projects = [{ id: 'studio' }];
+    const { fetch } = fakeApi({ 'jobs?state=queued': [{ id: 9 }, { id: 3 }, { id: 5 }], projects });
+    const load = listLoader(fetch as never, 'jobs', { state: 'queued', page: '1', size: '20' });
+    expect(await load()).toEqual({ items: [{ id: 9 }, { id: 3 }, { id: 5 }], totalPages: 1, projects });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/jobs?state=queued&page=1&size=20', '/api/work/projects']);
+    expect(await load()).toBeNull();
   });
 });

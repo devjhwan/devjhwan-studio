@@ -117,7 +117,7 @@ export function JobList({ rows, empty, showIssue }: { rows: JobRow[]; empty: str
   );
 }
 
-export function IssueList({ rows, empty }: { rows: IssueRow[]; empty: string }) {
+export function IssueList({ rows, empty, showState = false }: { rows: IssueRow[]; empty: string; showState?: boolean }) {
   if (rows.length === 0) return <Empty>{empty}</Empty>;
   return (
     <ul className="work-list">
@@ -127,6 +127,7 @@ export function IssueList({ rows, empty }: { rows: IssueRow[]; empty: string }) 
             <RowLink target={{ kind: 'issue', id: String(issue.id) }}>
               issue #{issue.id} {issue.title}
             </RowLink>
+            {showState && <Label label={issue.state === 'open' ? 'Open' : 'Closed'} />}
           </div>
           <p className="work-meta">
             {issue.project_ids.join(', ')}
