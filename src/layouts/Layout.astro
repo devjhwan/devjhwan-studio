@@ -1,11 +1,15 @@
 ---
-import Nav from '../components/Nav';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import '../styles/global.css';
 
 interface Props {
   title: string;
+  /** "text" (720px, the default) for reading pages; "wide" (1200px) for pages such as /work. */
+  width?: 'text' | 'wide';
 }
 
-const { title } = Astro.props;
+const { title, width = 'text' } = Astro.props;
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
@@ -14,38 +18,15 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>{title} | devjhwan studio</title>
   </head>
-  <body>
-    <header>
-      <Nav currentPath={currentPath} />
-    </header>
+  <body class:list={['page', { 'page--wide': width === 'wide' }]}>
+    <Header currentPath={currentPath} />
     <main>
       <h1>{title}</h1>
       <slot />
     </main>
-    <footer>
-      <p>© devjhwan</p>
-    </footer>
+    <Footer />
   </body>
 </html>
-
-<style is:global>
-  body {
-    max-width: 48rem;
-    margin: 0 auto;
-    padding: 0 1rem;
-    font-family: system-ui, sans-serif;
-    line-height: 1.6;
-  }
-  nav ul {
-    display: flex;
-    gap: 1rem;
-    padding: 0;
-    list-style: none;
-  }
-  footer {
-    margin-top: 3rem;
-    border-top: 1px solid #ccc;
-  }
-</style>

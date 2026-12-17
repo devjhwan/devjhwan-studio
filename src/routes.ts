@@ -3,10 +3,9 @@ export interface Route {
   label: string;
 }
 
-/** Every page of the site, in header order. */
-export const routes: readonly Route[] = [
+/** Pages linked from the header menu, in order. /work is not listed; it is reached by its address. */
+export const navRoutes: readonly Route[] = [
   { path: '/', label: 'Profile' },
   { path: '/projects', label: 'Projects' },
   { path: '/blog', label: 'Blog' },
-  { path: '/work', label: 'Work' },
 ];

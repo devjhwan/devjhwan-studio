@@ -1,5 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import WorkBoard from '../components/WorkBoard';
 ---
 
-<Layout title="Work" />
+<Layout title="Work" width="wide">
+  <WorkBoard client:load />
+</Layout>

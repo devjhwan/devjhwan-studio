@@ -1,0 +1,255 @@
+/*
+ * Site-wide design rules. Every value used by the site's styles is a custom
+ * property defined here; rules below use only these variables.
+ * The one breakpoint is 768px (media queries cannot read variables).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colours (light). Every text colour has at least 4.5:1 contrast on --color-bg. */
+  --color-bg: #f7f7f8;
+  --color-text: #1f2328;
+  --color-muted: #5b616b;
+  --color-line: #dfe1e5;
+  /* Links, current nav item, focus outlines, small highlights only. */
+  --color-accent: #1f5fbf;
+  /* "Blocked" labels and error banners only. */
+  --color-warning: #b42318;
+
+  /* Spacing: a 4px unit, eight steps. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Content widths. */
+  --width-text: 720px;
+  --width-wide: 1200px;
+
+  /* Device fonts only. */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Type scale below 768px; the 768px breakpoint at the end sets the larger sizes. */
+  --font-size-body: 16px;
+  --font-size-h1: 28px;
+  --font-size-h2: 20px;
+  --line-height-body: 1.6;
+  --line-height-heading: 1.25;
+
+  --line-width: 1px;
+  --focus-width: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #16181b;
+    --color-text: #e6e8eb;
+    --color-muted: #a3a9b1;
+    --color-line: #2c3036;
+    --color-accent: #7cb0ff;
+    --color-warning: #ff8a80;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+h1,
+h2 {
+  margin: 0 0 var(--space-4);
+  line-height: var(--line-height-heading);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+}
+
+h2 {
+  margin-top: var(--space-7);
+  font-size: var(--font-size-h2);
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--focus-width);
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+/* Header, main and footer share one centred column. */
+.page {
+  --page-width: var(--width-text);
+}
+
+.page--wide {
+  --page-width: var(--width-wide);
+}
+
+.site-header,
+main,
+.site-footer {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.site-name {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--color-text);
+}
+
+/* The current page is marked by colour and an underline, never colour alone. */
+.site-nav a[aria-current='page'] {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+main {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-6);
+  border-top: var(--line-width) solid var(--color-line);
+  color: var(--color-muted);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* /work: three columns of lists, stacked below 768px. */
+.work-banner {
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-warning);
+  color: var(--color-warning);
+}
+
+.work-columns {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.work-columns h2 {
+  margin-top: 0;
+}
+
+.work-list,
+.work-sublist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-list > li {
+  padding: var(--space-3) 0;
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+.work-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.work-sublist,
+.work-meta,
+.work-empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.work-label {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.work-label--blocked {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --font-size-h1: 40px;
+    --font-size-h2: 22px;
+  }
+
+  .site-header,
+  main,
+  .site-footer {
+    padding-left: var(--space-6);
+    padding-right: var(--space-6);
+  }
+
+  .work-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
