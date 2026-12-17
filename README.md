@@ -1,1 +1,101 @@
-# mao-template
+# devjhwan-studio
+
+devjhwan's personal portfolio site: profile, projects, blog and a work screen.
+
+Built with [Astro](https://astro.build), React and TypeScript. Pages are
+prerendered to static HTML by default. The Cloudflare adapter
+(`@astrojs/cloudflare`) is configured so pages can later be rendered on a
+Cloudflare Worker. The site is deployed to the `devjhwan-studio` Worker on
+Cloudflare's free workers.dev address (see [Deploy](#deploy)).
+
+| Route       | Page                     |
+| ----------- | ------------------------ |
+| `/`         | Profile                  |
+| `/projects` | Project list             |
+| `/blog`     | Blog list                |
+| `/work`     | Work screen (placeholder) |
+
+The route list lives in `src/routes.ts`; every page uses the shared layout in
+`src/layouts/Layout.astro`, whose header links to all routes.
+
+## Requirements
+
+Node 22 (the exact version is in `.nvmrc`; run `nvm use` if you use nvm) and npm.
+
+## Install
+
+```sh
+npm ci
+```
+
+## Run locally
+
+```sh
+npm run dev
+```
+
+Then open http://localhost:4321.
+
+## Test
+
+```sh
+npm run check   # astro check: type-checks .astro and TypeScript files
+npm test        # Vitest unit tests (src/**/*.test.ts[x])
+```
+
+`bash test.sh` runs the full check that CI runs: it installs the pinned Node
+version if needed, then `npm ci`, `astro check`, Vitest and `astro build`, and
+finally `cf deploy --prebuilt --dry-run`, which checks that the build output is
+deployable without uploading anything and without Cloudflare credentials.
+
+## Build
+
+```sh
+npm run build
+```
+
+The output is written to `.cloudflare/output/` (static pages under
+`workers/default/assets/`). `npm run preview` serves the build locally.
+
+## Deploy
+
+Every push to `main` (that is, every merged release PR) deploys the site with
+`.github/workflows/deploy.yml`. Pull requests and other branches never deploy,
+and there is no staging or preview deployment.
+
+The workflow runs in the GitHub environment `production`: it runs `npm ci`,
+`npm run build`, then `npx cf deploy --prebuilt`, which uploads the build in
+`.cloudflare/output/` with the Cloudflare CLI (`cf`). The credentials come from
+the environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+The Worker is configured in `cloudflare.config.ts`: its name
+(`devjhwan-studio`) and compatibility date. The Astro adapter adds the entry
+point and static assets. No account id, token or other account setting is kept
+in the repository. The site is served at
+`https://devjhwan-studio.<account subdomain>.workers.dev`.
+
+`cf` replaces Wrangler for this project: `@astrojs/cloudflare` 15 builds to the
+Cloudflare Build Output format in `.cloudflare/output/`, which `wrangler deploy`
+refuses, and the adapter fails the build if a `wrangler.json(c)` exists.
+
+### One-time setup
+
+1. **Cloudflare API token.** In the Cloudflare dashboard, go to *My Profile →
+   API Tokens → Create Token* and use the **Edit Cloudflare Workers** template.
+   Limit it to your account. Copy the token; it is shown only once.
+2. **Account id.** In the dashboard, open *Workers & Pages*; the account id is
+   shown in the sidebar (also in the URL after `dash.cloudflare.com/`).
+3. **GitHub environment.** In the repository, go to *Settings → Environments →
+   New environment*, name it `production`. Under *Deployment branches and
+   tags*, choose *Selected branches and tags* and add only `main`. Add two
+   environment secrets: `CLOUDFLARE_API_TOKEN` (the token) and
+   `CLOUDFLARE_ACCOUNT_ID` (the account id). Because the secrets belong to an
+   environment limited to `main`, workflows running on pull request branches
+   cannot read them.
+4. **Cloudflare Access (after the first deployment).** Until a domain is
+   bought, the whole site stays private. In the dashboard, open *Workers &
+   Pages → devjhwan-studio → Settings → Domains & Routes*, and on the
+   `workers.dev` row turn on **Cloudflare Access**. Then edit the Access
+   application it creates so its policy allows only your own email address.
+   Later, with a custom domain, only `/work` and `/api/work/*` will be
+   protected.
