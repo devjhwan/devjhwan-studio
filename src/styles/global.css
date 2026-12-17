@@ -184,6 +184,58 @@ main {
   margin: 0;
 }
 
+/* /work: three columns of lists, stacked below 768px. */
+.work-banner {
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-warning);
+  color: var(--color-warning);
+}
+
+.work-columns {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.work-columns h2 {
+  margin-top: 0;
+}
+
+.work-list,
+.work-sublist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-list > li {
+  padding: var(--space-3) 0;
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+.work-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.work-sublist,
+.work-meta,
+.work-empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.work-label {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.work-label--blocked {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
 @media (min-width: 768px) {
   :root {
     --font-size-h1: 40px;
@@ -195,5 +247,9 @@ main {
   .site-footer {
     padding-left: var(--space-6);
     padding-right: var(--space-6);
+  }
+
+  .work-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
