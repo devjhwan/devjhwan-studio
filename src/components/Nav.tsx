@@ -1,4 +1,4 @@
-import { routes } from '../routes';
+import { navRoutes } from '../routes';
 
 interface NavProps {
   currentPath: string;
@@ -6,9 +6,9 @@ interface NavProps {
 
 export default function Nav({ currentPath }: NavProps) {
   return (
-    <nav aria-label="Main">
+    <nav aria-label="Main" className="site-nav">
       <ul>
-        {routes.map((route) => (
+        {navRoutes.map((route) => (
           <li key={route.path}>
             <a href={route.path} aria-current={route.path === currentPath ? 'page' : undefined}>
               {route.label}
