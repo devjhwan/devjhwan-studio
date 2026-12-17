@@ -3,7 +3,7 @@
 devjhwan's personal portfolio site: profile, projects, blog and a work screen.
 
 Built with [Astro](https://astro.build), React and TypeScript. Pages are
-prerendered to static HTML by default. The Cloudflare adapter
+prerendered to static HTML; only `/api/work` runs on the Worker. The Cloudflare adapter
 (`@astrojs/cloudflare`) is configured so pages can later be rendered on a
 Cloudflare Worker. The site is deployed to the `devjhwan-studio` Worker on
 Cloudflare's free workers.dev address (see [Deploy](#deploy)).
@@ -13,7 +13,28 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/`         | Profile                  |
 | `/projects` | Project list             |
 | `/blog`     | Blog list                |
-| `/work`     | Work screen (placeholder) |
+| `/work`     | Work screen              |
+| `/api/work/*` | Read-only relay to MAO (Worker) |
+
+## Work screen
+
+`/work` follows the MAO server (https://mao-server.onrender.com) in three
+columns: Release PRs (projects with staged jobs and their staging → main pull
+request), Open issues, and Unlinked jobs (In progress, Queued or Blocked jobs
+without an issue). The page loads the lists in the browser from `/api/work`,
+then again every minute with `If-None-Match` while the tab is visible. A failed
+refresh keeps the last lists and shows "Couldn't refresh" with the time of the
+last success.
+
+`/api/work` is the only route rendered by the Worker
+(`src/pages/api/work/[...path].ts`, logic in `src/lib/work/relay.ts`). It
+relays `GET /api/work/jobs`, `/issues` and `/projects` to MAO's `GET /jobs`,
+`/issues` and `/projects`, passing on only the `state`, `page`, `size` and
+`project_id` query parameters and `If-None-Match`. It drops the visitor's
+headers and adds `Authorization: Bearer <MAO_READ_TOKEN>`, a read-scope MAO
+token kept as a Worker secret. Other paths answer 404 and other methods 405.
+Any MAO failure answers the same 502; the cause goes only to the Worker log.
+`/api/work` relies on Cloudflare Access; it does not verify the Access JWT.
 
 Every page uses the shared layout in `src/layouts/Layout.astro`. Its header
 links to Profile, Projects and Blog (the menu is in `src/routes.ts`); `/work` is
@@ -76,9 +97,13 @@ Every push to `main` (that is, every merged release PR) deploys the site with
 and there is no staging or preview deployment.
 
 The workflow runs in the GitHub environment `production`: it runs `npm ci`,
-`npm run build`, then `npx cf deploy --prebuilt`, which uploads the build in
-`.cloudflare/output/` with the Cloudflare CLI (`cf`). The credentials come from
-the environment secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+`npm run build`, then `npx cf deploy --prebuilt --secrets-file <file>`, which
+uploads the build in `.cloudflare/output/` with the Cloudflare CLI (`cf`). The
+credentials come from the environment secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`. The environment secret `MAO_READ_TOKEN` is written to a
+JSON file in the runner's temp directory and uploaded as the Worker secret of
+the same name; the file is never committed or printed and is deleted after the
+step.
 
 The Worker is configured in `cloudflare.config.ts`: its name
 (`devjhwan-studio`) and compatibility date. The Astro adapter adds the entry
@@ -99,9 +124,10 @@ refuses, and the adapter fails the build if a `wrangler.json(c)` exists.
    shown in the sidebar (also in the URL after `dash.cloudflare.com/`).
 3. **GitHub environment.** In the repository, go to *Settings → Environments →
    New environment*, name it `production`. Under *Deployment branches and
-   tags*, choose *Selected branches and tags* and add only `main`. Add two
-   environment secrets: `CLOUDFLARE_API_TOKEN` (the token) and
-   `CLOUDFLARE_ACCOUNT_ID` (the account id). Because the secrets belong to an
+   tags*, choose *Selected branches and tags* and add only `main`. Add three
+   environment secrets: `CLOUDFLARE_API_TOKEN` (the token),
+   `CLOUDFLARE_ACCOUNT_ID` (the account id) and `MAO_READ_TOKEN` (a read-scope
+   MAO token, for `/work`). Because the secrets belong to an
    environment limited to `main`, workflows running on pull request branches
    cannot read them.
 4. **Cloudflare Access (after the first deployment).** Until a domain is
