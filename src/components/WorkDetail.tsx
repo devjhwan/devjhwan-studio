@@ -54,6 +54,7 @@ import {
   useRefresh,
   type PageTarget,
 } from './WorkParts';
+import { CardFold } from './CardFold';
 import { Markdown } from './Markdown';
 
 /** How many events show before "Show all". */
@@ -420,37 +421,45 @@ export function ProjectView({ data }: { data: ProjectData }) {
       <div className="work-project-sections">
         <section className="work-card work-project-release" aria-labelledby="project-release">
           <h2 id="project-release">Release waiting</h2>
-          {release ? (
-            <>
-              {release.pr && <a href={release.pr.url}>Release PR #{release.pr.number}</a>}
-              <ReleaseJobs row={release} />
-            </>
-          ) : (
-            <Empty>Nothing to release</Empty>
-          )}
+          <CardFold>
+            {release ? (
+              <>
+                {release.pr && <a href={release.pr.url}>Release PR #{release.pr.number}</a>}
+                <ReleaseJobs row={release} />
+              </>
+            ) : (
+              <Empty>Nothing to release</Empty>
+            )}
+          </CardFold>
         </section>
 
         <section className="work-card work-project-active" aria-labelledby="project-active">
           <h2 id="project-active">Active jobs</h2>
-          {active.length === 0 ? (
-            <Empty>No active jobs</Empty>
-          ) : (
-            <ul className="work-list">
-              {active.map((row) => (
-                <JobCard key={row.job.id} row={row} qa={project.qa} />
-              ))}
-            </ul>
-          )}
+          <CardFold>
+            {active.length === 0 ? (
+              <Empty>No active jobs</Empty>
+            ) : (
+              <ul className="work-list">
+                {active.map((row) => (
+                  <JobCard key={row.job.id} row={row} qa={project.qa} />
+                ))}
+              </ul>
+            )}
+          </CardFold>
         </section>
 
         <section className="work-card work-project-issues" aria-labelledby="project-issues">
           <h2 id="project-issues">Open issues</h2>
-          <IssueList rows={issueRows(data.issues, data.active)} empty="No open issues" />
+          <CardFold>
+            <IssueList rows={issueRows(data.issues, data.active)} empty="No open issues" />
+          </CardFold>
         </section>
 
         <section className="work-card work-project-finished" aria-labelledby="project-finished">
           <h2 id="project-finished">Recently finished</h2>
-          <JobList rows={latestFinished(data.finished, FINISHED_COUNT)} empty="No finished jobs" />
+          <CardFold>
+            <JobList rows={latestFinished(data.finished, FINISHED_COUNT)} empty="No finished jobs" />
+          </CardFold>
         </section>
       </div>
     </article>

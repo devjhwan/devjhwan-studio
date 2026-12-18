@@ -145,3 +145,30 @@ describe('/work projects', () => {
     }
   });
 });
+
+describe('/work card fold', () => {
+  it('cuts a tall list at --height-card-fold (420px) with a 64px fade into the card colour that lets clicks through', () => {
+    expect(css).toContain('--height-card-fold: 420px;');
+    expect(css).toContain('--height-card-fade: 64px;');
+    expect(rule('.work-card-fold.is-folded')).toContain('max-height: var(--height-card-fold);');
+    const fade = rule('.work-card-fold.is-folded::after');
+    expect(fade).toContain('height: var(--height-card-fade);');
+    expect(fade).toContain('background: linear-gradient(to bottom, transparent, var(--color-card));');
+    expect(fade).toContain('pointer-events: none;');
+  });
+
+  it('animates the height only without a reduced-motion preference', () => {
+    expect(rule('.work-card-fold.is-tall')).not.toContain('transition');
+    expect(css).toContain(
+      '@media (prefers-reduced-motion: no-preference) {\n  .work-card-fold.is-tall {\n    transition: max-height var(--duration-slide) ease;\n  }\n}',
+    );
+  });
+});
+
+describe('font sizes', () => {
+  it('come from variables: no px font size outside a variable definition', () => {
+    expect(css.match(/(?<!--)font-size:\s*[\d.]+px/g)).toBeNull();
+    expect(css).toContain('--font-size-xsmall: 13px;');
+    expect(rule('.work-step-status')).toContain('font-size: var(--font-size-xsmall);');
+  });
+});
