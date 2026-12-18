@@ -69,13 +69,17 @@ export function Pill({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
 /** The class that colours a step's dot and mark text, e.g. work-step--in-progress. */
 const markClass = (mark: Mark) => `work-step--${mark.replace(' ', '-')}`;
 
-/** A step's dot: a muted ring, a turning ring in progress, a check when done and an X when failed. */
+/**
+ * A step's dot: a muted ring, a turning ring in progress, a dashed ring while
+ * waiting, a check when done, an X when failed and a ! when it needs you.
+ */
 function Dot({ mark }: { mark: Mark }) {
   if (mark === 'in progress') return <Spinner className="work-dot" />;
   return (
     <span className="work-dot" aria-hidden="true">
       {mark === 'done' && <Icon name="check" className="work-dot-icon" />}
       {mark === 'failed' && <Icon name="close" className="work-dot-icon" />}
+      {mark === 'needs you' && <Icon name="exclamation" className="work-dot-icon" />}
     </span>
   );
 }
@@ -98,14 +102,17 @@ export function Pipeline({ steps, large = false }: { steps: Step[]; large?: bool
   );
 }
 
+/** The marks of the step a job is at. */
+const CURRENT_MARKS: Mark[] = ['in progress', 'waiting', 'needs you', 'failed'];
+
 /**
  * The large pipeline as a vertical timeline, shown below 768px instead of the
  * large pipeline and the status box: one row per step with its dot, name and
- * mark. The current step (in progress or failed) is highlighted and holds the
+ * mark. The current step (in progress, waiting, needs you or failed) is highlighted and holds the
  * job's detail; without a current step the detail goes under the timeline.
  */
 export function StepTimeline({ steps, detail }: { steps: Step[]; detail: string }) {
-  const current = steps.find(({ mark }) => mark === 'in progress' || mark === 'failed');
+  const current = steps.find(({ mark }) => CURRENT_MARKS.includes(mark));
   const detailText = detail && <p className="work-text work-meta">{detail}</p>;
   return (
     <div className="work-steps">

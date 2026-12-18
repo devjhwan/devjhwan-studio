@@ -96,6 +96,8 @@ describe('step marks', () => {
     { name: 'CI', mark: 'failed' },
     { name: 'QA', mark: 'in progress' },
     { name: 'Staged', mark: 'not started' },
+    { name: 'Merge', mark: 'needs you' },
+    { name: 'Released', mark: 'waiting' },
   ];
   /** Each dot as [its class, the icon it holds]. */
   const dots = (html: string) => {
@@ -110,19 +112,21 @@ describe('step marks', () => {
     ['work-dot', 'close'],
     ['work-spinner work-dot', null],
     ['work-dot', null],
+    ['work-dot', 'exclamation'],
+    ['work-dot', null],
   ];
 
   it.each([
     ['the list row dots', <Pipeline steps={steps} />],
     ['the large pipeline', <Pipeline steps={steps} large />],
     ['the phone timeline', <StepTimeline steps={steps} detail="" />],
-  ])('draw a check when done, an X when failed, a spinner in progress and a plain ring otherwise in %s', (_, element) => {
+  ])('draw a check when done, an X when failed, a spinner in progress, a ! when it needs you and a plain ring otherwise in %s', (_, element) => {
     expect(dots(renderToStaticMarkup(element))).toEqual(MARKS);
   });
 
   it('keep the accessible step text', () => {
     const body = new DOMParser().parseFromString(renderToStaticMarkup(<Pipeline steps={steps} />), 'text/html').body;
-    expect(body.firstElementChild?.getAttribute('aria-label')).toBe('Implement done, CI failed, QA in progress, Staged not started');
+    expect(body.firstElementChild?.getAttribute('aria-label')).toBe('Implement done, CI failed, QA in progress, Staged not started, Merge needs you, Released waiting');
     expect(body.textContent).toBe('');
   });
 });
