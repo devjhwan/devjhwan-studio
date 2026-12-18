@@ -69,11 +69,17 @@ describe('job detail', () => {
     render({ kind: 'job', id: '35' }, loaded({ projects, job: { ...data.job, ...job } }));
   const html = render35({});
 
-  it('shows title and pill, "job #n · project", progress, properties, Criteria, Request, Runs and Activity in that order', () => {
+  it('shows title and pill, progress, properties, Criteria, Request, Runs and Activity in that order', () => {
     expect(rising(inOrder(html, [
-      '<h2>Panels</h2>', '<span class="work-pill work-pill--ok">Staged</span>', 'job #35 · studio', 'work-pipeline--large',
+      '<h2>Panels</h2>', '<span class="work-pill work-pill--ok">Staged</span>', 'work-pipeline--large',
       'work-status', '<dl class="work-props">', '<h3>Criteria</h3>', '<summary>Request</summary>', '<h3>Runs</h3>', '<h3>Activity</h3>',
     ]))).toBe(true);
+  });
+
+  it('has no "job #n · project" line under the title; the Project property still shows the project', () => {
+    expect(html).not.toContain('job #35 · studio');
+    expect(html).toMatch(/<\/span><\/div><div class="work-card work-progress">/);
+    expect(between(html, '<dl class="work-props">', '</dl>')).toContain('<dt>Project</dt><dd><a href="/work/projects/studio">studio</a></dd>');
   });
 
   describe('summary', () => {
@@ -83,7 +89,7 @@ describe('job detail', () => {
 
     it('shows a summary as Korean plain text with its line breaks, under the title block and above the progress card', () => {
       expect(withSummary).toContain(tag);
-      expect(rising(inOrder(withSummary, ['job #35 · studio', tag, 'work-progress']))).toBe(true);
+      expect(rising(inOrder(withSummary, ['<h2>Panels</h2>', tag, 'work-progress']))).toBe(true);
     });
 
     it('changes nothing else in the job view', () => {
@@ -181,13 +187,37 @@ describe('job detail', () => {
     expect(text(props)).toMatch(/^ProjectstudioIssueNonePull requestNoneRelease PRNoneCreated/);
   });
 
-  it('numbers the criteria and keeps the request collapsed, as plain text', () => {
+  it('numbers the criteria as plain text and keeps the request collapsed, as Markdown without raw HTML', () => {
     expect(html).toContain('<ol class="work-criteria"><li>Panels open</li><li>Paths show</li></ol>');
-    expect(html).toMatch(/<details class="work-section"><summary>Request<\/summary>/);
     expect(html).not.toContain('<details class="work-section" open');
-    expect(html).toContain('Build **panels**\n&lt;script&gt;x&lt;/script&gt;');
-    expect(html).not.toContain('<strong>panels');
+    expect(html).toContain(
+      '<details class="work-section"><summary>Request</summary><div class="work-markdown work-request">' +
+        '<p>Build <strong>panels</strong></p>\n&lt;script&gt;x&lt;/script&gt;</div></details>',
+    );
     expect(html).not.toContain('<script>');
+  });
+
+  it('keeps only http(s) links in the request, opens them in a new tab and loads no images', () => {
+    const request = between(
+      render35({ request: '[site](https://example.com) [bad](javascript:alert(1)) ![pic](https://example.com/a.png)' }),
+      '<summary>Request</summary>',
+      '</details>',
+    );
+    expect(request).toContain('<a href="https://example.com" target="_blank" rel="noopener noreferrer">site</a>');
+    expect(request).toContain('<span>bad</span>');
+    expect(request).not.toContain('javascript:');
+    expect(request).not.toContain('<img');
+    expect(text(request)).toContain('pic');
+  });
+
+  it('keeps the summary, criteria, detail and events plain text', () => {
+    const plain = render35({
+      summary: '**요약**', criteria: ['**done**'], detail: '**detail**', events: [event(1, 'ci_failed', '**failed**')],
+    });
+    expect(plain).toContain('<p class="work-text" lang="ko">**요약**</p>');
+    expect(plain).toContain('<li>**done**</li>');
+    expect(plain).toContain('<span class="work-text">**detail**</span>');
+    expect(plain).toContain('<p class="work-text work-meta">**failed**</p>');
   });
 
   it('heads the runs with their number and total cost, and shows each as a card', () => {
@@ -262,17 +292,24 @@ describe('issue detail', () => {
   const render15 = (fields: Partial<IssueData>) => render({ kind: 'issue', id: '15' }, loaded({ ...data, ...fields }));
   const html = render15({});
 
-  it('shows title and pill, "issue #n", progress, properties, Description, Child issues and Jobs in that order', () => {
+  it('shows title and pill, progress, properties, Description, Child issues and Jobs in that order', () => {
     expect(rising(inOrder(html, [
-      '<h2>Work screen</h2>', '<span class="work-pill work-pill--open">Open</span>', '>issue #15<', 'work-bar',
+      '<h2>Work screen</h2>', '<span class="work-pill work-pill--open">Open</span>', 'work-bar',
       '<dl class="work-props">', '<h3>Description</h3>', '<h3>Child issues</h3>', '<h3>Jobs</h3><span class="work-meta">5</span>',
     ]))).toBe(true);
   });
 
-  it('shows Closed in grey with the reason and the closed time', () => {
+  it('has no "issue #n" line under the title', () => {
+    expect(html).not.toContain('issue #15');
+    expect(html).toMatch(/<\/span><\/div><div class="work-card work-progress">/);
+  });
+
+  it('shows Closed in grey with the reason and the closed time, and no "issue #n" line', () => {
     const closed = render15({ issue: { ...data.issue, state: 'closed', close_reason: 'done', closed_at: '2026-12-18T10:00:00Z' } });
     expect(closed).toContain('<span class="work-pill work-pill--neutral">Closed</span>');
     expect(text(closed)).toMatch(/Closed \(done\) · [\d-]+ [\d:]+/);
+    expect(closed).toMatch(/<\/time><\/p><div class="work-card work-progress">/);
+    expect(closed).not.toContain('issue #15');
   });
 
   it('counts the jobs released out of those not cancelled, with a bar by count and its text', () => {

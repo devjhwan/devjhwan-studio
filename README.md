@@ -33,7 +33,7 @@ the rows of one grid (CSS subgrid), so label, number and note line up.
 
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,
-properties, criteria, the request, runs as cards with their total cost and an
+properties, criteria, the request as Markdown (collapsed), runs as cards with their total cost and an
 activity timeline), issue (title and state, a progress card with a bar of its
 linked jobs by state, properties, the body as Markdown folded past 180px,
 child issues and linked jobs with their pipelines) or project (summary, release
@@ -42,7 +42,8 @@ They are rendered on request as a shell only; React loads the data. Clicking a
 job or issue row on any `/work` screen opens the same content in a panel: from
 the right with a ">" button at 768px and wider, as a popup with an X below. Its
 path ("issue #15 > job #35", "issue #12 > issue #15") and every link in it go
-to the detail pages; panels never stack.
+to the detail pages; panels never stack. The job or issue number shows in the
+page heading or the panel path, not again under the title.
 
 `/work/jobs` lists every job and `/work/issues` every issue, 20 a page in
 MAO's order, with Previous and Next and the position ("3 / 12"). Jobs can be
