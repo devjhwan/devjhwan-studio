@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type Mark, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
 import { startRefresh, type WorkState } from '../lib/work/refresh';
+import { Icon } from './Icon';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -52,12 +53,32 @@ export const TONES: Record<StateLabel | 'Open' | 'Closed', Tone> = {
   Closed: 'neutral',
 };
 
+/** A ring with a gap that turns, standing for work in progress; still under a reduced-motion preference. */
+const Spinner = ({ className }: { className: string }) => <span className={`work-spinner ${className}`} aria-hidden="true" />;
+
+/** A state label in its tone; In progress starts with a small spinner. */
 export function Pill({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
-  return <span className={`work-pill work-pill--${TONES[label]}`}>{label}</span>;
+  return (
+    <span className={`work-pill work-pill--${TONES[label]}`}>
+      {label === 'In progress' && <Spinner className="work-pill-spinner" />}
+      {label}
+    </span>
+  );
 }
 
 /** The class that colours a step's dot and mark text, e.g. work-step--in-progress. */
 const markClass = (mark: Mark) => `work-step--${mark.replace(' ', '-')}`;
+
+/** A step's dot: a muted ring, a turning ring in progress, a check when done and an X when failed. */
+function Dot({ mark }: { mark: Mark }) {
+  if (mark === 'in progress') return <Spinner className="work-dot" />;
+  return (
+    <span className="work-dot" aria-hidden="true">
+      {mark === 'done' && <Icon name="check" className="work-dot-icon" />}
+      {mark === 'failed' && <Icon name="close" className="work-dot-icon" />}
+    </span>
+  );
+}
 
 /**
  * A job's steps as dots; its accessible text names each step's mark. `large`
@@ -69,7 +90,7 @@ export function Pipeline({ steps, large = false }: { steps: Step[]; large?: bool
     <div className={large ? 'work-pipeline work-pipeline--large' : 'work-pipeline'} role="img" aria-label={pipelineText(steps)}>
       {steps.map(({ name, mark }) => (
         <span key={name} className={`work-step ${markClass(mark)}`}>
-          <span className="work-dot" />
+          <Dot mark={mark} />
           {large && name}
         </span>
       ))}
@@ -91,7 +112,7 @@ export function StepTimeline({ steps, detail }: { steps: Step[]; detail: string 
       <ol>
         {steps.map((step) => (
           <li key={step.name} className={step === current ? `${markClass(step.mark)} is-current` : markClass(step.mark)}>
-            <span className="work-dot" />
+            <Dot mark={step.mark} />
             <span className="work-steps-name">{step.name}</span>
             <span className="work-steps-mark">{step.mark[0].toUpperCase() + step.mark.slice(1)}</span>
             {step === current && detailText}

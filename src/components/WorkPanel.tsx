@@ -6,8 +6,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MISSING, type IssueData, type JobData } from '../lib/work/load';
 import { IconButton } from './Button';
+import { Icon } from './Icon';
 import { DetailView, useDetail, type DetailState } from './WorkDetail';
-import { DetailLink, PanelContext, type PageTarget, type Target } from './WorkParts';
+import { PanelContext, hrefOf, type PageTarget, type Target } from './WorkParts';
 
 /** How long the panel takes to slide out; the same as --duration-slide in global.css. */
 export const SLIDE_MS = 200;
@@ -34,6 +35,15 @@ export function pathOf(target: Target, state: DetailState): PageTarget[] {
     parent = target.kind === 'job' ? (data as JobData).job.issue_id : (data as IssueData).issue.parent_id;
   }
   return parent === null ? [target] : [{ kind: 'issue', id: String(parent) }, target];
+}
+
+/** A part of the path as a chip: "Issue #26"; the last is the current place. */
+function PathChip({ part, current }: { part: PageTarget; current: boolean }) {
+  return (
+    <a className="work-panel-path-chip" href={hrefOf(part)} aria-current={current ? 'page' : undefined}>
+      {part.kind[0].toUpperCase() + part.kind.slice(1)} <span className="work-panel-path-number">#{part.id}</span>
+    </a>
+  );
 }
 
 interface PanelViewProps {
@@ -63,8 +73,8 @@ export function PanelView({ target, state, wide, closing, onClose, closeRef }: P
           {wide && close}
           <nav className="work-panel-path" aria-label="Path">
             {path.flatMap((part, i) => [
-              i > 0 && <span key={`sep${i}`}> &gt; </span>,
-              <DetailLink key={i} target={part} />,
+              i > 0 && <Icon key={`sep${i}`} name="chevron-right" className="work-panel-path-sep" />,
+              <PathChip key={i} part={part} current={i === path.length - 1} />,
             ])}
           </nav>
           {!wide && close}

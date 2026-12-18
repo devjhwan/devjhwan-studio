@@ -215,7 +215,7 @@ describe('/work/jobs', () => {
     const before = lastCall('jobs');
     expect(before).toBe('/api/work/jobs?project_id=studio&q=job&page=2&size=20');
     await click(rowLink('job #5 '));
-    expect($('.work-panel-path')?.textContent).toBe('job #5');
+    expect($('.work-panel-path')?.textContent).toBe('Job #5');
     await closePanel();
     expect($('.work-panel')).toBeNull();
     expect(position()).toBe('2 / 2');
@@ -285,7 +285,7 @@ describe('/work/issues', () => {
     await choose('State', '');
     await search('i');
     await click(rowLink('issue #4'));
-    expect($('.work-panel-path')?.textContent).toBe('issue #2 > issue #4');
+    expect([...container.querySelectorAll('.work-panel-path a')].map((a) => a.textContent)).toEqual(['Issue #2', 'Issue #4']);
     await closePanel();
     expect(lastCall('issues')).toBe('/api/work/issues?q=i&page=1&size=20');
     expect(rows()).toEqual(['issue #4 Child | Open | #4 | studio | Parent #2']);

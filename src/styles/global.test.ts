@@ -39,6 +39,11 @@ const PAIRS: [string, string][] = [
   ['color-text', 'color-button-hover'],
   ['color-text', 'color-button-press'],
 ];
+/** Icons on a filled background need 3:1 (WCAG non-text contrast). */
+const ICON_PAIRS: [string, string][] = [
+  ['color-on-mark', 'color-ok'],
+  ['color-on-mark', 'color-warning'],
+];
 
 describe('colours', () => {
   it.each([
@@ -126,6 +131,71 @@ describe('/work job pipeline', () => {
     for (const soft of ['color-progress-soft', 'color-warning-soft']) {
       expect(contrast(mode['color-muted'], mode[soft]), soft).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('/work step marks', () => {
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('keep the check and X visible on their marks in %s mode', (_, mode) => {
+    for (const [icon, background] of ICON_PAIRS) {
+      expect(contrast(mode[icon], mode[background]), `${icon} on ${background}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(light['color-on-mark']).toBe('#ffffff');
+  });
+
+  it('fill done and failed dots, holding the icon in --color-on-mark, and grow the list row dot to 16px', () => {
+    expect(rule('.work-dot')).toContain('width: var(--space-4);');
+    expect(rule('.work-dot')).toContain('height: var(--space-4);');
+    expect(rule('.work-step--done .work-dot,\n.work-step--done::before')).toContain('background: var(--color-ok);');
+    expect(rule('.work-step--failed .work-dot')).toContain('background: var(--color-warning);');
+    expect(rule('.work-dot-icon')).toContain('color: var(--color-on-mark);');
+    expect(rule('.work-dot-icon')).toContain('stroke-width: var(--mark-icon-stroke);');
+    expect(rule('.button-chevron,\n.icon')).toContain('stroke: currentColor;');
+  });
+
+  it('draws in progress as a gapped ring that turns once a second, linearly, and stops under reduced motion', () => {
+    expect(rule('.work-step--in-progress .work-dot')).toContain('border-color: var(--color-progress);\n  border-right-color: transparent;');
+    expect(rule('.work-pill-spinner')).toContain('border-right-color: transparent;');
+    expect(css).toContain('--duration-spin: 1s;');
+    expect(rule('.work-spinner')).toContain('animation: work-spin var(--duration-spin) linear infinite;');
+    expect(css).toContain('@keyframes work-spin {\n  to {\n    transform: rotate(1turn);\n  }\n}');
+    expect(css).toContain('@media (prefers-reduced-motion: reduce) {\n  .work-spinner {\n    animation: none;\n  }\n}');
+  });
+
+  it('puts the In progress pill spinner before its label', () => {
+    expect(rule('.work-pill')).toContain('display: inline-flex;');
+    expect(rule('.work-pill-spinner')).toContain('width: var(--space-3);');
+  });
+});
+
+describe('/work panel path', () => {
+  it('keeps the chips on one line, earlier ones shrinking first with an ellipsis', () => {
+    const path = rule('.work-panel-path');
+    expect(path).toContain('display: flex;');
+    expect(path).toContain('min-width: 0;');
+    const chip = rule('.work-panel-path-chip');
+    expect(chip).toContain('flex: 0 1 auto;');
+    expect(chip).toContain('min-width: 0;');
+    expect(chip).toContain('white-space: nowrap;');
+    expect(chip).toContain('overflow: hidden;');
+    expect(chip).toContain('text-overflow: ellipsis;');
+    expect(rule(".work-panel-path-chip[aria-current='page']")).toContain('flex-shrink: 0;');
+    expect(rule('.work-panel-path-sep')).toContain('flex: none;');
+  });
+
+  it('makes earlier chips soft and muted, darker on hover and focus, and outlines the current one in stronger text', () => {
+    const chip = rule('.work-panel-path-chip');
+    expect(chip).toContain('border-radius: var(--radius-pill);');
+    expect(chip).toContain('background: var(--color-neutral-soft);');
+    expect(chip).toContain('color: var(--color-muted);');
+    expect(rule('.work-panel-path-chip:where(:hover, :focus-visible)')).toContain('background: var(--color-button-hover);');
+    const current = rule(".work-panel-path-chip[aria-current='page']");
+    expect(current).toContain('border-color: var(--color-line);');
+    expect(current).toContain('background: none;');
+    expect(current).toContain('color: var(--color-text);');
+    expect(rule('.work-panel-path-number')).toContain('font-family: var(--font-mono);');
   });
 });
 

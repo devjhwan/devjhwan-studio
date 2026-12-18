@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { Issue, Job } from '../lib/work/board';
-import { IssueList, JobCard, JobList, ReleaseJobs } from './WorkParts';
+import type { Issue, Job, Step } from '../lib/work/board';
+import { IssueList, JobCard, JobList, Pill, Pipeline, ReleaseJobs, StepTimeline } from './WorkParts';
 
 const AT = '2026-12-17T09:00:00Z';
 const TIME = '<time dateTime="2026-12-17T09:00:00Z">';
@@ -77,5 +78,51 @@ describe('ReleaseJobs', () => {
       '<ul class="work-sublist"><li class="work-row"><a class="work-row-link" href="/work/jobs/45">' +
         '<span class="visually-hidden">job </span><span class="work-row-number">#45</span> Panels</a></li></ul>',
     );
+  });
+});
+
+describe('Pill', () => {
+  it('starts In progress with a hidden spinner and leaves other pills as text', () => {
+    expect(renderToStaticMarkup(<Pill label="In progress" />)).toBe(
+      '<span class="work-pill work-pill--progress"><span class="work-spinner work-pill-spinner" aria-hidden="true"></span>In progress</span>',
+    );
+    expect(renderToStaticMarkup(<Pill label="Blocked" />)).toBe('<span class="work-pill work-pill--blocked">Blocked</span>');
+  });
+});
+
+describe('step marks', () => {
+  const steps: Step[] = [
+    { name: 'Implement', mark: 'done' },
+    { name: 'CI', mark: 'failed' },
+    { name: 'QA', mark: 'in progress' },
+    { name: 'Staged', mark: 'not started' },
+  ];
+  /** Each dot as [its class, the icon it holds]. */
+  const dots = (html: string) => {
+    const body = new DOMParser().parseFromString(html, 'text/html').body;
+    return [...body.querySelectorAll('.work-dot')].map((dot) => {
+      expect(dot.getAttribute('aria-hidden')).toBe('true');
+      return [dot.className, dot.querySelector('svg.work-dot-icon')?.getAttribute('data-icon') ?? null];
+    });
+  };
+  const MARKS = [
+    ['work-dot', 'check'],
+    ['work-dot', 'close'],
+    ['work-spinner work-dot', null],
+    ['work-dot', null],
+  ];
+
+  it.each([
+    ['the list row dots', <Pipeline steps={steps} />],
+    ['the large pipeline', <Pipeline steps={steps} large />],
+    ['the phone timeline', <StepTimeline steps={steps} detail="" />],
+  ])('draw a check when done, an X when failed, a spinner in progress and a plain ring otherwise in %s', (_, element) => {
+    expect(dots(renderToStaticMarkup(element))).toEqual(MARKS);
+  });
+
+  it('keep the accessible step text', () => {
+    const body = new DOMParser().parseFromString(renderToStaticMarkup(<Pipeline steps={steps} />), 'text/html').body;
+    expect(body.firstElementChild?.getAttribute('aria-label')).toBe('Implement done, CI failed, QA in progress, Staged not started');
+    expect(body.textContent).toBe('');
   });
 });

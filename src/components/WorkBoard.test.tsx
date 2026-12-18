@@ -58,7 +58,7 @@ describe('WorkView', () => {
     expect(html).toContain('href="/work/issues/3"');
     expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
     expect(html).toContain('<span class="work-pill work-pill--blocked">Blocked</span>');
-    expect(html).toContain('<span class="work-pill work-pill--progress">In progress</span>');
+    expect(html).toContain('<span class="work-pill work-pill--progress"><span class="work-spinner work-pill-spinner" aria-hidden="true"></span>In progress</span>');
     expect(text(html)).toContain('tests failed');
     expect(text(html)).not.toContain('log follows');
   });

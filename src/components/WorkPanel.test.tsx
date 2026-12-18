@@ -128,7 +128,8 @@ async function click(element: Element, init: MouseEventInit = {}) {
   return followed;
 }
 
-const pathText = () => panel()?.querySelector('.work-panel-path')?.textContent;
+/** The path's chips, joined by " > " where the chevrons are. */
+const pathText = () => [...panel()!.querySelectorAll('.work-panel-path a')].map((a) => a.textContent).join(' > ');
 const pathLinks = () => [...panel()!.querySelectorAll<HTMLAnchorElement>('.work-panel-path a')].map((a) => a.getAttribute('href'));
 
 /** The links in a panel's top bar: only the path, no "Open page". */
@@ -136,11 +137,11 @@ const topLinks = (top: Element) => [...top.querySelectorAll('a')].map((a) => [a.
 
 describe('panels on the first screen', () => {
   it.each([
-    ['job #35', 'issue #15 > job #35', ['/work/issues/15', '/work/jobs/35'], 'Panels'],
-    ['job #36', 'job #36', ['/work/jobs/36'], 'Unlinked'],
-    ['job #37', 'job #37', ['/work/jobs/37'], 'Staged'],
-    ['issue #15', 'issue #12 > issue #15', ['/work/issues/12', '/work/issues/15'], 'Work screen'],
-    ['issue #12', 'issue #12', ['/work/issues/12'], 'Parent'],
+    ['job #35', 'Issue #15 > Job #35', ['/work/issues/15', '/work/jobs/35'], 'Panels'],
+    ['job #36', 'Job #36', ['/work/jobs/36'], 'Unlinked'],
+    ['job #37', 'Job #37', ['/work/jobs/37'], 'Staged'],
+    ['issue #15', 'Issue #12 > Issue #15', ['/work/issues/12', '/work/issues/15'], 'Work screen'],
+    ['issue #12', 'Issue #12', ['/work/issues/12'], 'Parent'],
   ])('opens %s in a panel without leaving the screen, with the path %s', async (row, path, links, title) => {
     await show(<WorkBoard />);
     expect(await click(rowLink(row))).toBe(false);
@@ -150,6 +151,26 @@ describe('panels on the first screen', () => {
     expect(panel()!.querySelector('h2')?.textContent).toBe(title);
     expect(panel()!.querySelector('.work-detail')!.textContent).not.toContain(row); // only the path names it
     expect(container.textContent).toContain('Active jobs'); // the screen stays
+  });
+
+  it('shows the path as chips joined by hidden chevrons, the last one the current page', async () => {
+    await show(<WorkBoard />);
+    await click(rowLink('job #35'));
+    expect(panel()!.getAttribute('aria-label')).toBe('issue #15 > job #35');
+    const nav = panel()!.querySelector('nav.work-panel-path')!;
+    expect(nav.getAttribute('aria-label')).toBe('Path');
+    expect([...nav.children].map((child) => [child.tagName.toLowerCase(), child.getAttribute('class')])).toEqual([
+      ['a', 'work-panel-path-chip'],
+      ['svg', 'icon work-panel-path-sep'],
+      ['a', 'work-panel-path-chip'],
+    ]);
+    const [issue, sep, job] = [...nav.children];
+    expect(sep.getAttribute('data-icon')).toBe('chevron-right');
+    expect(sep.getAttribute('aria-hidden')).toBe('true');
+    expect(issue.hasAttribute('aria-current')).toBe(false);
+    expect(job.getAttribute('aria-current')).toBe('page');
+    expect(job.innerHTML).toBe('Job <span class="work-panel-path-number">#35</span>');
+    expect(nav.textContent).not.toContain('>');
   });
 
   it('lets a click with a modifier key follow the link', async () => {
@@ -167,7 +188,7 @@ describe('panels on the first screen', () => {
     expect(top.firstElementChild?.className).toBe('icon-button');
     expect(top.firstElementChild?.querySelector('svg')?.dataset.icon).toBe('chevron-right');
     expect(top.firstElementChild?.getAttribute('aria-label')).toBe('Close');
-    expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
+    expect(topLinks(top)).toEqual([['Issue #15', '/work/issues/15'], ['Job #35', '/work/jobs/35']]);
     expect(top.textContent).not.toContain('Open page');
     await click(top.firstElementChild!);
     expect(panel()!.className).toContain('is-closing');
@@ -185,7 +206,7 @@ describe('panels on the first screen', () => {
     expect(top.lastElementChild?.className).toBe('icon-button');
     expect(top.lastElementChild?.querySelector('svg')?.dataset.icon).toBe('close');
     expect(top.lastElementChild?.getAttribute('aria-label')).toBe('Close');
-    expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
+    expect(topLinks(top)).toEqual([['Issue #15', '/work/issues/15'], ['Job #35', '/work/jobs/35']]);
     expect(top.textContent).not.toContain('Open page');
     await click(top.lastElementChild!);
     expect(panel()).toBeNull();
@@ -206,7 +227,7 @@ describe('panels on the first screen', () => {
     await click(rowLink('job #35'));
     await click(rowLink('issue #12'));
     expect(container.querySelectorAll('.work-panel')).toHaveLength(1);
-    expect(pathText()).toBe('issue #12');
+    expect(pathText()).toBe('Issue #12');
   });
 
   it('never stacks panels: rows and links inside a panel go to the detail page', async () => {
@@ -215,7 +236,7 @@ describe('panels on the first screen', () => {
     const inner = [...panel()!.querySelectorAll<HTMLAnchorElement>('.work-row-link')];
     expect(inner.map((a) => a.getAttribute('href'))).toEqual(['/work/jobs/35']);
     expect(await click(inner[0])).toBe(true);
-    expect(pathText()).toBe('issue #12 > issue #15');
+    expect(pathText()).toBe('Issue #12 > Issue #15');
     const links = [...panel()!.querySelectorAll<HTMLAnchorElement>('a')].map((a) => a.getAttribute('href'));
     expect(links.every((href) => href?.startsWith('/work/'))).toBe(true);
   });
@@ -224,7 +245,7 @@ describe('panels on the first screen', () => {
     await show(<WorkBoard />);
     api.gone.add('jobs/36');
     await click(rowLink('job #36'));
-    expect(panel()!.textContent).toBe('job #36job #36 not found');
+    expect(panel()!.textContent).toBe('Job #36job #36 not found');
   });
 });
 
@@ -241,13 +262,13 @@ describe('panels on detail pages', () => {
   it("opens an issue page's child issue rows in a panel", async () => {
     await show(<WorkDetailPage kind="issue" id="12" />);
     expect(await click(rowLink('issue #15'))).toBe(false);
-    expect(pathText()).toBe('issue #12 > issue #15');
+    expect(pathText()).toBe('Issue #12 > Issue #15');
   });
 
   it("opens an issue page's linked job rows in a panel; its summary links go straight to other pages", async () => {
     await show(<WorkDetailPage kind="issue" id="15" />);
     expect(await click(rowLink('job #35'))).toBe(false);
-    expect(pathText()).toBe('issue #15 > job #35');
+    expect(pathText()).toBe('Issue #15 > Job #35');
     const parent = [...container.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.getAttribute('href') === '/work/issues/12')!;
     expect(await click(parent)).toBe(true);
   });
@@ -255,9 +276,9 @@ describe('panels on detail pages', () => {
   it("opens a project page's job and issue rows in a panel", async () => {
     await show(<WorkDetailPage kind="project" id="studio" />);
     await click(rowLink('job #37'));
-    expect(pathText()).toBe('job #37');
+    expect(pathText()).toBe('Job #37');
     await click(rowLink('issue #15'));
-    expect(pathText()).toBe('issue #12 > issue #15');
+    expect(pathText()).toBe('Issue #12 > Issue #15');
   });
 
   it('shows "Show all" for the full event list on a job page', async () => {
