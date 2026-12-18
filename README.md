@@ -35,7 +35,7 @@ the rows of one grid (CSS subgrid), so label, number and note line up.
 (title and state, a progress card with the pipeline and a status box,
 properties, criteria, the request, runs as cards with their total cost and an
 activity timeline), issue (title and state, a progress card with a bar of its
-linked jobs by state, properties, the body as plain text folded past 180px,
+linked jobs by state, properties, the body as Markdown folded past 180px,
 child issues and linked jobs with their pipelines) or project (summary, release
 waiting, active jobs, open issues and the latest released or cancelled jobs).
 They are rendered on request as a shell only; React loads the data. Clicking a

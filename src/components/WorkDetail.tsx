@@ -53,6 +53,7 @@ import {
   useRefresh,
   type PageTarget,
 } from './WorkParts';
+import { Markdown } from './Markdown';
 
 /** How many events show before "Show all". */
 export const EVENT_COUNT = 10;
@@ -255,18 +256,18 @@ export function JobView({ data }: { data: JobData }) {
 /** How tall a description shows before "Show more"; the same as --height-fold in global.css. */
 export const FOLD_PX = 180;
 
-/** Plain text cut at FOLD_PX with a fade and "Show more" when it is taller. */
+/** Markdown cut at FOLD_PX with a fade and "Show more" when it is taller. */
 function Description({ body }: { body: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [tall, setTall] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => setTall((ref.current?.scrollHeight ?? 0) > FOLD_PX), [body]);
   return (
     <Section title="Description">
       <div className={tall && !open ? 'work-fold is-folded' : 'work-fold'}>
-        <p ref={ref} className="work-text">
-          {body}
-        </p>
+        <div ref={ref} className="work-markdown">
+          <Markdown>{body}</Markdown>
+        </div>
       </div>
       {tall && (
         <button type="button" className="work-button" aria-expanded={open} onClick={() => setOpen(!open)}>
