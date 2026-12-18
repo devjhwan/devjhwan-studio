@@ -32,6 +32,7 @@ const PAIRS: [string, string][] = [
   ['color-ok', 'color-ok-soft'],
   ['color-progress', 'color-progress-soft'],
   ['color-muted', 'color-neutral-soft'],
+  ['color-accent', 'color-accent-soft'],
 ];
 
 describe('colours', () => {
@@ -42,5 +43,28 @@ describe('colours', () => {
     for (const [text, background] of PAIRS) {
       expect(contrast(mode[text], mode[background]), `${text} on ${background}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+/** The declarations of the rule whose selector is exactly `selector` (not one of a list). */
+function rule(selector: string): string {
+  const start = css.search(new RegExp(`(?<!,)\\n${selector.replace(/[.*]/g, '\\$&')} \\{`));
+  return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+}
+
+describe('/work summary tiles', () => {
+  it('share the rows of one grid, three per tile, at least --width-tile wide, as many as fit', () => {
+    expect(rule('.work-tiles')).toContain('display: grid;');
+    expect(rule('.work-tiles')).toContain('grid-template-columns: repeat(auto-fit, minmax(var(--width-tile), 1fr));');
+    expect(rule('.work-tile')).toContain('grid-row: span 3;');
+    expect(rule('.work-tile')).toContain('grid-template-rows: subgrid;');
+    expect(css).toContain('--width-tile: 180px;');
+  });
+
+  it('never wrap the label or note, which end with an ellipsis', () => {
+    const block = rule('.work-tile-label,\n.work-tile-note');
+    expect(block).toContain('white-space: nowrap;');
+    expect(block).toContain('text-overflow: ellipsis;');
+    expect(block).toContain('overflow: hidden;');
   });
 });

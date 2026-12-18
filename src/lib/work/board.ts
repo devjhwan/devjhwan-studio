@@ -273,3 +273,52 @@ export function runTokens(run: Run): number | null {
   const counts = [run.input_tokens, run.output_tokens, run.cache_write_tokens, run.cache_read_tokens];
   return counts.every((n) => n === null) ? null : counts.reduce<number>((sum, n) => sum + (n ?? 0), 0);
 }
+
+/** How a run's kind is written: Implement, QA, or the kind as MAO gives it. */
+export const runKind = (kind: string) => ({ implement: 'Implement', qa: 'QA' })[kind] ?? kind;
+
+/** The cost of all runs whose cost is known, or null when none is. */
+export function totalCost(runs: Run[]): number | null {
+  const costs = runs.flatMap((run) => (run.cost_usd === null ? [] : [run.cost_usd]));
+  return costs.length ? costs.reduce((sum, cost) => sum + cost, 0) : null;
+}
+
+export type EventTone = 'failed' | 'ok' | 'progress' | 'neutral';
+
+/**
+ * The colour of an event's dot: failures and errors red, staged and released
+ * green, the newest event of a running or checking job yellow, others grey.
+ */
+export function eventTone(event: JobEvent, newest: boolean, job: Job): EventTone {
+  const type = event.type.toLowerCase();
+  if (type.includes('fail') || type.includes('error')) return 'failed';
+  if (type.includes('staged') || type.includes('released')) return 'ok';
+  if (newest && (job.state === 'running' || job.state === 'checking')) return 'progress';
+  return 'neutral';
+}
+
+/** An issue's linked jobs counted for its progress bar; `total` leaves out cancelled jobs. */
+export interface Progress {
+  released: number;
+  staged: number;
+  inProgress: number;
+  queued: number;
+  blocked: number;
+  total: number;
+}
+
+export function progressOf(jobs: Job[]): Progress {
+  const count = (label: StateLabel) => jobs.filter((job) => stateLabel(job) === label).length;
+  return {
+    released: count('Released'),
+    staged: count('Staged'),
+    inProgress: count('In progress'),
+    queued: count('Queued'),
+    blocked: count('Blocked'),
+    total: jobs.filter((job) => job.state !== 'cancelled').length,
+  };
+}
+
+/** The counts as text, e.g. "2 released, 1 staged, 1 in progress, 0 queued, 0 blocked". */
+export const progressText = (p: Progress) =>
+  `${p.released} released, ${p.staged} staged, ${p.inProgress} in progress, ${p.queued} queued, ${p.blocked} blocked`;

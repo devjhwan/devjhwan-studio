@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MISSING, type IssueData, type JobData } from '../lib/work/load';
 import { DetailView, useDetail, type DetailState } from './WorkDetail';
-import { DetailLink, PanelContext, type PageTarget, type Target } from './WorkParts';
+import { DetailLink, hrefOf, PanelContext, type PageTarget, type Target } from './WorkParts';
 
 /** How long the panel takes to slide out; the same as --duration-slide in global.css. */
 export const SLIDE_MS = 200;
@@ -68,6 +68,9 @@ export function PanelView({ target, state, wide, closing, onClose, closeRef }: P
               <DetailLink key={i} target={part} />,
             ])}
           </nav>
+          <a className="work-panel-open" href={hrefOf(target)}>
+            Open page
+          </a>
           {!wide && close}
         </div>
         {/* Inside a panel, rows go to their detail page: panels never stack. */}

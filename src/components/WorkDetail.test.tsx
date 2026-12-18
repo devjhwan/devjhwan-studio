@@ -37,81 +37,137 @@ const loaded = <T,>(data: T): DetailState => ({ data: data as DetailState['data'
 const render = (target: PageTarget, state: DetailState) => renderToStaticMarkup(<DetailView target={target} state={state} />);
 const headings = (html: string) => [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]);
 
+/** The text between two markers of the HTML. */
+const between = (html: string, from: string, to?: string) => html.slice(html.indexOf(from), to ? html.indexOf(to) : undefined);
+/** Each section's place in the HTML, which must rise in the order given. */
+const inOrder = (html: string, markers: string[]) => markers.map((m) => html.indexOf(m));
+const rising = (positions: number[]) => positions.every((p, i) => p >= 0 && (i === 0 || p > positions[i - 1]));
+
 describe('job detail', () => {
-  const event = (id: number): JobEvent => ({ id, type: `event-${id}`, detail: '', actor: null, at: AT });
+  const event = (id: number, type = `event-${id}`, detail = ''): JobEvent => ({ id, type, detail, actor: null, at: AT });
+  const run = (fields: Partial<JobDetail['runs'][number]>): JobDetail['runs'][number] => ({
+    id: 1, kind: 'implement', started_at: AT, pr: null, session_url: null, input_tokens: null, output_tokens: null,
+    cache_write_tokens: null, cache_read_tokens: null, cost_usd: null, ...fields,
+  });
   const data: JobData = {
     projects: [STUDIO],
     job: jobDetail({
-      id: 35, title: 'Panels', state: 'staged', issue_id: 15, detail: 'merged\nwaiting for release', release_pr: 40,
+      id: 35, title: 'Panels', state: 'staged', stage: 'release', issue_id: 15, detail: 'merged\nwaiting for release', release_pr: 40,
       request: 'Build **panels**\n<script>x</script>', criteria: ['Panels open', 'Paths show'],
-      depends: [33, 34], revises: 30, revised_by: [36],
       runs: [
-        {
-          id: 1, kind: 'implement', started_at: AT, pr: 8, session_url: 'https://claude.ai/code/session_1', input_tokens: 1000,
-          output_tokens: 200, cache_write_tokens: 30, cache_read_tokens: 4, cost_usd: 1.5,
-        },
-        {
-          id: 2, kind: 'qa', started_at: AT, pr: null, session_url: null, input_tokens: null, output_tokens: null,
-          cache_write_tokens: null, cache_read_tokens: null, cost_usd: null,
-        },
-        {
-          id: 3, kind: 'implement', started_at: AT, pr: 9, session_url: null, input_tokens: null, output_tokens: null,
-          cache_write_tokens: null, cache_read_tokens: null, cost_usd: null,
-        },
+        run({ id: 1, pr: 8, session_url: 'https://claude.ai/code/session_1', input_tokens: 1000, output_tokens: 200, cache_write_tokens: 30, cache_read_tokens: 4, cost_usd: 1.5 }),
+        run({ id: 2, kind: 'qa', cost_usd: 0.25 }),
+        run({ id: 3, pr: 9 }),
+        run({ id: 4, kind: 'review' }),
       ],
       events: Array.from({ length: 12 }, (_, i) => event(i + 1)),
     }),
   };
-  const html = render({ kind: 'job', id: '35' }, loaded(data));
+  const render35 = (job: Partial<JobDetail>, projects = [STUDIO]) =>
+    render({ kind: 'job', id: '35' }, loaded({ projects, job: { ...data.job, ...job } }));
+  const html = render35({});
 
-  it('shows the summary: title, state label, project and issue links, times and the full detail', () => {
-    expect(html).toContain('<h2>Panels</h2>');
-    expect(html).toContain('<span class="work-label">Staged</span>');
-    expect(html).toContain('<a href="/work/projects/studio">studio</a>');
-    expect(html).toContain('<a href="/work/issues/15">issue #15</a>');
-    expect(text(html)).toMatch(/Created [\d-]+ [\d:]+ · Updated [\d-]+ [\d:]+/);
-    expect(html).toContain('<p class="work-text">merged\nwaiting for release</p>');
+  it('shows title and pill, "job #n · project", progress, properties, Criteria, Request, Runs and Activity in that order', () => {
+    expect(rising(inOrder(html, [
+      '<h2>Panels</h2>', '<span class="work-pill work-pill--ok">Staged</span>', 'job #35 · studio', 'work-pipeline--large',
+      'work-status', '<dl class="work-props">', '<h3>Criteria</h3>', '<summary>Request</summary>', '<h3>Runs</h3>', '<h3>Activity</h3>',
+    ]))).toBe(true);
   });
 
-  it('hides an empty detail', () => {
-    const empty = render({ kind: 'job', id: '35' }, loaded({ ...data, job: { ...data.job, detail: '' } }));
-    expect(empty.match(/work-text/g)).toHaveLength(1); // the request only
+  it('draws the pipeline large with four steps without QA, five with it, and each name under its dot', () => {
+    expect(html).toContain(
+      'aria-label="Implement done, CI done, Staged done, Released in progress"',
+    );
+    expect(html).toContain('<span class="work-step work-step--done"><span class="work-dot"></span>Implement</span>');
+    const withQa = render35({}, [{ ...STUDIO, qa: true }]);
+    expect(withQa).toContain('aria-label="Implement done, CI done, QA done, Staged done, Released in progress"');
   });
 
-  it('links the work PR of the latest implement run, the release PR and the related jobs', () => {
-    const links = /<dl class="work-fields">(.*?)<\/dl>/.exec(html)?.[1] ?? '';
-    expect(text(links)).toBe('Work PRPR #9Release PRPR #40Depends onjob #33, job #34Revisesjob #30Revised byjob #36');
-    expect(links).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/9"');
-    expect(links).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/40"');
-    expect(links).toContain('href="/work/jobs/33"');
-    expect(links).toContain('href="/work/jobs/36"');
+  it('shows the state label and detail in a status box tinted by state', () => {
+    expect(html).toContain('<p class="work-status work-status--ok"><strong>Staged</strong><span class="work-text">merged\nwaiting for release</span></p>');
   });
 
-  it('keeps the request collapsed, as plain text, and lists the criteria', () => {
+  it.each([
+    [{ state: 'running' }, 'progress', 'In progress'],
+    [{ state: 'checking', detail: 'needs a person: review' }, 'blocked', 'Blocked'],
+    [{ state: 'failed' }, 'blocked', 'Blocked'],
+    [{ state: 'released', stage: 'done' }, 'ok', 'Released'],
+    [{ state: 'queued' }, 'neutral', 'Queued'],
+    [{ state: 'cancelled' }, 'neutral', 'Cancelled'],
+  ] as const)('tints the status box of %o %s', (fields, tone, label) => {
+    const other = render35({ detail: '', ...fields });
+    expect(other).toContain(`<p class="work-status work-status--${tone}"><strong>${label}</strong>`);
+    expect(other).toContain(`work-pill--${tone}">${label}</span>`);
+  });
+
+  it('lists the properties: project, issue, pull request of the latest implement run, release PR and times', () => {
+    const props = between(html, '<dl class="work-props">', '</dl>');
+    expect(text(props)).toMatch(
+      /^ProjectstudioIssueissue #15Pull requestPR #9Release PRPR #40Created[\d-]+ [\d:]+Updated[\d-]+ [\d:]+$/,
+    );
+    expect(props).toContain('<a href="/work/projects/studio">studio</a>');
+    expect(props).toContain('<a href="/work/issues/15">issue #15</a>');
+    expect(props).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/9"');
+    expect(props).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/40"');
+  });
+
+  it('writes None for a missing issue, pull request or release PR', () => {
+    const props = between(render35({ issue_id: null, release_pr: null, runs: [] }), '<dl class="work-props">', '</dl>');
+    expect(text(props)).toMatch(/^ProjectstudioIssueNonePull requestNoneRelease PRNoneCreated/);
+  });
+
+  it('numbers the criteria and keeps the request collapsed, as plain text', () => {
+    expect(html).toContain('<ol class="work-criteria"><li>Panels open</li><li>Paths show</li></ol>');
     expect(html).toMatch(/<details class="work-section"><summary>Request<\/summary>/);
     expect(html).not.toContain('<details class="work-section" open');
     expect(html).toContain('Build **panels**\n&lt;script&gt;x&lt;/script&gt;');
-    expect(html).not.toContain('<strong>');
+    expect(html).not.toContain('<strong>panels');
     expect(html).not.toContain('<script>');
-    expect(html).toContain('<li>Panels open</li><li>Paths show</li>');
   });
 
-  it('lists the runs oldest first with their PR, session, tokens and cost', () => {
-    const runs = text(/<h3>Runs<\/h3>(.*?)<\/section>/.exec(html)?.[1] ?? '');
-    expect(runs).toMatch(/^implement · [\d-]+ [\d:]+ · PR #8 · Session · 1,234 tokens · \$1\.50qa · [\d-]+ [\d:]+implement · [\d-]+ [\d:]+ · PR #9$/);
-    expect(html).toContain('href="https://claude.ai/code/session_1"');
+  it('heads the runs with their number and total cost, and shows each as a card', () => {
+    const runs = between(html, '<h3>Runs</h3>', '<h3>Activity</h3>');
+    expect(text(runs)).toMatch(/^Runs4 runs · \$1\.75/);
+    const cards = [...runs.matchAll(/<li class="work-run">(.*?)<\/li>/g)].map((m) => text(m[1]));
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toMatch(/^Implement [\d-]+ [\d:]+ · PR #8 · Session\$1\.501,234 tokens$/);
+    expect(cards[1]).toMatch(/^QA [\d-]+ [\d:]+\$0\.25$/);
+    expect(cards[2]).toMatch(/^Implement [\d-]+ [\d:]+ · PR #9$/);
+    expect(cards[3]).toMatch(/^review [\d-]+ [\d:]+$/);
+    expect(runs).toContain('<span class="work-badge">QA</span>');
+    expect(runs).toContain('href="https://claude.ai/code/session_1"');
   });
 
-  it('shows the latest 10 events, newest first, then "Show all"', () => {
-    const events = /<h3>Events<\/h3>(.*?)<\/section>/.exec(html)?.[1] ?? '';
-    const types = [...events.matchAll(/event-(\d+)/g)].map((m) => Number(m[1]));
+  it('leaves the total cost out when no run has one, and says "No runs" without runs', () => {
+    expect(text(between(render35({ runs: [run({})] }), '<h3>Runs</h3>', '<h3>Activity</h3>'))).toMatch(/^Runs1 run[^$]*$/);
+    const none = text(between(render35({ runs: [] }), '<h3>Runs</h3>', '<h3>Activity</h3>'));
+    expect(none).toBe('Runs0 runsNo runs');
+  });
+
+  it('shows the latest 10 events newest first as a timeline, then "Show all"', () => {
+    const events = between(html, '<h3>Activity</h3>');
+    const types = [...events.matchAll(/<strong>event-(\d+)<\/strong>/g)].map((m) => Number(m[1]));
     expect(types).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
     expect(events).toContain('>Show all</button>');
+    expect(events).toMatch(/<li class="work-event work-event--neutral"><span class="work-event-time"><time/);
   });
 
-  it('has no "Show all" with 10 events or fewer', () => {
-    const few = render({ kind: 'job', id: '35' }, loaded({ ...data, job: { ...data.job, events: data.job.events.slice(0, 10) } }));
-    expect(few).not.toContain('Show all');
+  it('has no "Show all" with 10 events or fewer, and says "No events" without any', () => {
+    expect(render35({ events: data.job.events.slice(0, 10) })).not.toContain('Show all');
+    expect(text(between(render35({ events: [] }), '<h3>Activity</h3>'))).toBe('ActivityNo events');
+  });
+
+  it('colours the dots by event and puts the detail under the type', () => {
+    const events = between(
+      render35({
+        state: 'running',
+        events: [event(1, 'staged'), event(2, 'ci_failed', 'tests failed'), event(3, 'note'), event(4, 'started', 'session 2')],
+      }),
+      '<h3>Activity</h3>',
+    );
+    const tones = [...events.matchAll(/work-event--(\w+)/g)].map((m) => m[1]);
+    expect(tones).toEqual(['progress', 'neutral', 'failed', 'ok']);
+    expect(events).toContain('<strong>ci_failed</strong><p class="work-text work-meta">tests failed</p>');
   });
 
   it('writes every number as job #n or issue #n', () => {
@@ -130,53 +186,98 @@ describe('issue detail', () => {
       issue({ id: 21, title: 'Open child' }),
     ],
     jobs: [
-      job({ id: 1, state: 'released', title: 'Old' }),
-      job({ id: 2, state: 'staged', title: 'Waiting' }),
-      job({ id: 3, state: 'running', title: 'Now' }),
+      job({ id: 1, state: 'released', title: 'Old', stage: 'done' }),
+      job({ id: 2, state: 'staged', title: 'Waiting', stage: 'release' }),
+      job({ id: 3, state: 'running', title: 'Now', project_id: 'mao', stage: 'qa' }),
+      job({ id: 4, state: 'cancelled', title: 'Dropped' }),
+      job({ id: 5, state: 'released', title: 'Older', stage: 'done' }),
     ],
+    projects: [STUDIO, { ...STUDIO, id: 'mao', qa: true }],
   };
-  const html = render({ kind: 'issue', id: '15' }, loaded(data));
+  const render15 = (fields: Partial<IssueData>) => render({ kind: 'issue', id: '15' }, loaded({ ...data, ...fields }));
+  const html = render15({});
 
-  it('shows the summary: title, Open, project links, parent and times', () => {
-    expect(html).toContain('<h2>Work screen</h2>');
-    expect(html).toContain('<span class="work-label">Open</span>');
-    expect(html).toContain('<a href="/work/projects/studio">studio</a>, <a href="/work/projects/mao">mao</a>');
-    expect(text(html)).toContain('↳ issue #12');
-    expect(html).toContain('<a href="/work/issues/12">issue #12</a>');
-    expect(text(html)).toMatch(/Created [\d-]+ [\d:]+ · Updated/);
+  it('shows title and pill, "issue #n", progress, properties, Description, Child issues and Jobs in that order', () => {
+    expect(rising(inOrder(html, [
+      '<h2>Work screen</h2>', '<span class="work-pill work-pill--open">Open</span>', '>issue #15<', 'work-bar',
+      '<dl class="work-props">', '<h3>Description</h3>', '<h3>Child issues</h3>', '<h3>Jobs</h3><span class="work-meta">5</span>',
+    ]))).toBe(true);
   });
 
-  it('shows Closed with the reason and the closed time', () => {
-    const closed = render(
-      { kind: 'issue', id: '15' },
-      loaded({ ...data, issue: { ...data.issue, state: 'closed', close_reason: 'done', closed_at: '2026-12-18T10:00:00Z' } }),
-    );
-    expect(closed).toContain('<span class="work-label">Closed</span>');
+  it('shows Closed in grey with the reason and the closed time', () => {
+    const closed = render15({ issue: { ...data.issue, state: 'closed', close_reason: 'done', closed_at: '2026-12-18T10:00:00Z' } });
+    expect(closed).toContain('<span class="work-pill work-pill--neutral">Closed</span>');
     expect(text(closed)).toMatch(/Closed \(done\) · [\d-]+ [\d:]+/);
   });
 
-  it('shows the body as plain text with its line breaks, never Markdown or HTML', () => {
+  it('counts the jobs released out of those not cancelled, with a bar by count and its text', () => {
+    const progress = between(html, '<div class="work-card work-progress">', '<dl');
+    expect(text(progress)).toBe('Jobs2 of 4 released2 released · 1 staged · 1 in progress · 0 queued · 0 blocked');
+    expect(progress).toContain('role="img" aria-label="2 released, 1 staged, 1 in progress, 0 queued, 0 blocked"');
+    const parts = [...progress.matchAll(/work-bar-part--(\w+)" style="flex-grow:(\d+)"/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(parts).toEqual(['released 2', 'staged 1', 'progress 1']);
+  });
+
+  it('draws queued and blocked parts of the bar', () => {
+    const progress = between(
+      render15({ jobs: [job({ id: 1, state: 'queued' }), job({ id: 2, state: 'failed' }), job({ id: 3, state: 'failed' })] }),
+      '<div class="work-card work-progress">', '<dl',
+    );
+    expect(text(progress)).toContain('0 of 3 released');
+    const parts = [...progress.matchAll(/work-bar-part--(\w+)" style="flex-grow:(\d+)"/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(parts).toEqual(['queued 1', 'blocked 2']);
+  });
+
+  it('says "No linked jobs" instead of the bar without jobs', () => {
+    const none = render15({ jobs: [] });
+    expect(none).not.toContain('work-bar');
+    expect(text(between(none, '<div class="work-card work-progress">', '<dl'))).toBe('Jobs0 of 0 releasedNo linked jobs');
+    expect(text(between(none, '<h3>Jobs</h3><span class="work-meta">0</span>'))).toBe('Jobs0No linked jobs');
+  });
+
+  it('lists the properties: project chips, parent link and times', () => {
+    const props = between(html, '<dl class="work-props">', '</dl>');
+    expect(text(props)).toMatch(/^ProjectsstudiomaoParentissue #12Created[\d-]+ [\d:]+Updated[\d-]+ [\d:]+$/);
+    expect(props).toContain('<a class="work-chip" href="/work/projects/studio">studio</a><a class="work-chip" href="/work/projects/mao">mao</a>');
+    expect(props).toContain('<a href="/work/issues/12">issue #12</a>');
+  });
+
+  it('writes None without a parent', () => {
+    const props = between(render15({ issue: { ...data.issue, parent_id: null } }), '<dl class="work-props">', '</dl>');
+    expect(text(props)).toContain('ParentNoneCreated');
+  });
+
+  it('shows the description as plain text with its line breaks, never Markdown or HTML, and omits it when empty', () => {
     expect(html).toContain(
       '<p class="work-text"># Heading\n\n*not emphasis* &lt;b&gt;not bold&lt;/b&gt;\n[link](https://example.com)</p>',
     );
     expect(html).not.toMatch(/<(h1|em|b|strong)>/);
     expect(html).not.toContain('href="https://example.com"');
+    expect(headings(render15({ issue: { ...data.issue, body: '' } }))).toEqual(['Jobs', 'Child issues', 'Jobs']);
   });
 
-  it('lists child issues open first, and every linked job by state group', () => {
-    expect(headings(html)).toEqual(['Child issues', 'Jobs']);
-    const t = text(html);
-    expect(t.indexOf('issue #21 Open child')).toBeLessThan(t.indexOf('issue #20 Closed child'));
-    expect(t.indexOf('job #3 Now')).toBeLessThan(t.indexOf('job #2 Waiting'));
-    expect(t.indexOf('job #2 Waiting')).toBeLessThan(t.indexOf('job #1 Old'));
-    expect(html).toContain('href="/work/issues/21"');
+  it('lists child issues open first with a count, "issue #n", title and pill', () => {
+    const children = between(html, '<h3>Child issues</h3>', '<h3>Jobs</h3><span class="work-meta">5</span>');
+    expect(text(children)).toBe('Child issues2issue #21 Open childOpenissue #20 Closed childClosed');
+    expect(children).toContain('<span class="work-meta">issue #21</span> <a class="work-row-link" href="/work/issues/21">Open child</a>');
+    expect(children).toContain('work-pill--neutral">Closed');
+  });
+
+  it('says "No child issues" without any', () => {
+    expect(text(render15({ children: [] }))).toContain('Child issues0No child issues');
+  });
+
+  it('lists every linked job by state group with its line, pill and small pipeline', () => {
+    const jobs = between(html, '<h3>Jobs</h3><span class="work-meta">5</span>');
+    const t = text(jobs);
+    expect(t.indexOf('Now')).toBeLessThan(t.indexOf('Waiting'));
+    expect(t.indexOf('Waiting')).toBeLessThan(t.indexOf('Old'));
+    expect(t).toContain('Dropped');
+    expect(t).toMatch(/NowIn progressjob #3 · mao · [\d-]+ [\d:]+/);
+    expect(jobs.match(/class="work-pipeline"/g)).toHaveLength(5);
+    expect(jobs).toContain('aria-label="Implement done, CI done, QA in progress, Staged not started, Released not started"');
+    expect(jobs).toContain('aria-label="Implement done, CI done, Staged done, Released in progress"');
     expect(t).not.toMatch(BARE_NUMBER);
-  });
-
-  it('says when there are no child issues or jobs', () => {
-    const none = text(render({ kind: 'issue', id: '15' }, loaded({ ...data, children: [], jobs: [] })));
-    expect(none).toContain('No child issues');
-    expect(none).toContain('No linked jobs');
   });
 });
 
@@ -241,7 +342,7 @@ describe('detail states', () => {
     const lastSuccess = new Date(AT);
     const html = render(
       { kind: 'issue', id: '15' },
-      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [] }, lastSuccess, failed: true },
+      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [], projects: [] }, lastSuccess, failed: true },
     );
     expect(text(html)).toContain(`Couldn't refresh · ${formatTime(lastSuccess)}`);
     expect(html).toContain('<h2>An issue</h2>');
