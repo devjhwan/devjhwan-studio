@@ -12,16 +12,18 @@ const BARE_NUMBER = /(?<!(job|issue|PR) )#\d/;
 
 function job(fields: Partial<Job>): Job {
   return {
-    id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null,
+    id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, stage: 'implement',
     updated_at: '2026-12-17T09:00:00Z', ...fields,
   };
 }
 
 describe('WorkView', () => {
-  it('shows the three columns in order with their empty texts', () => {
+  it('shows the tiles, then Active jobs, then Release PRs and Open issues side by side, with their empty texts', () => {
     const html = renderToStaticMarkup(<WorkView state={{ data: EMPTY, lastSuccess: new Date(), failed: false }} />);
     const headings = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
-    expect(headings).toEqual(['Release PRs', 'Open issues', 'Active jobs']);
+    expect(headings).toEqual(['Active jobs', 'Release PRs', 'Open issues']);
+    expect(html.indexOf('work-tiles')).toBeLessThan(html.indexOf('Active jobs'));
+    expect(html).toMatch(/<div class="work-columns"><section[^>]*><h2 id="work-releases">.*<h2 id="work-issues">/);
     expect(html).toContain('Nothing to release');
     expect(html).toContain('No open issues');
     expect(html).toContain('No active jobs');
@@ -38,22 +40,72 @@ describe('WorkView', () => {
       issues: [
         { id: 3, title: 'Work screen', project_ids: ['studio', 'mao'], parent_id: 2, state: 'open', updated_at: '2026-12-17T09:00:00Z' },
       ],
-      projects: [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' }],
+      projects: [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false }],
     };
     const html = renderToStaticMarkup(<WorkView state={{ data, lastSuccess: new Date(), failed: false }} />);
     expect(html).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/9"');
     expect(text(html)).toContain('job #5 Header');
     expect(text(html)).toContain('issue #3 Work screen');
     expect(text(html)).toContain('studio, mao · 1 in progress · ↳ issue #2');
-    expect(text(html)).toContain('job #6 Broken');
-    expect(text(html)).toContain('job #7 Linked');
-    expect(text(html)).toMatch(/studio · [\d-]+ [\d:]+ · issue #3/);
+    expect(text(html)).toMatch(/Broken.*job #6 · studio · [\d-]+ [\d:]+/);
+    expect(text(html)).toMatch(/Linked.*job #7 · issue #3 · studio · [\d-]+ [\d:]+/);
     expect(html).toContain('href="/work/jobs/5"');
     expect(html).toContain('href="/work/issues/3"');
     expect(text(html)).not.toMatch(BARE_NUMBER);
-    expect(html).toContain('<span class="work-label work-label--blocked">Blocked</span>');
+    expect(html).toContain('<span class="work-pill work-pill--blocked">Blocked</span>');
+    expect(html).toContain('<span class="work-pill work-pill--progress">In progress</span>');
     expect(text(html)).toContain('tests failed');
     expect(text(html)).not.toContain('log follows');
+  });
+
+  it('counts the tiles and links them to their sections', () => {
+    const data: WorkData = {
+      jobs: [
+        job({ id: 1, state: 'staged', release_pr: 9 }),
+        job({ id: 2, state: 'failed' }),
+        job({ id: 3, state: 'running' }),
+        job({ id: 4, state: 'checking' }),
+        job({ id: 5, state: 'queued' }),
+      ],
+      issues: [],
+      projects: [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false }],
+    };
+    const html = renderToStaticMarkup(<WorkView state={{ data, lastSuccess: new Date(), failed: false }} />);
+    const tiles = [...html.matchAll(/<a class="work-tile" href="([^"]+)">(.*?)<\/a>/g)].map((m) => [m[1], text(m[2])]);
+    expect(tiles).toEqual([
+      ['#work-releases', 'Ready to merge1release PRs'],
+      ['#work-active', 'Blocked1needs you'],
+      ['#work-active', 'In progress21 queued'],
+    ]);
+    expect(html).toContain('<span class="work-tile-value work-tile-value--warning">1</span>');
+    expect(html).toContain('id="work-releases"');
+    expect(html).toContain('id="work-active"');
+    expect(text(html)).not.toMatch(/cost/i);
+  });
+
+  it("draws each active job's pipeline with step names and accessible text, without QA for projects that have none", () => {
+    const data: WorkData = {
+      jobs: [
+        job({ id: 1, project_id: 'studio', state: 'checking', stage: 'qa' }),
+        job({ id: 2, project_id: 'mao', state: 'failed', stage: 'ci' }),
+      ],
+      issues: [],
+      projects: [
+        { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: true },
+        { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '', qa: false },
+      ],
+    };
+    const html = renderToStaticMarkup(<WorkView state={{ data, lastSuccess: new Date(), failed: false }} />);
+    const pipelines = [...html.matchAll(/<div class="work-pipeline" role="img" aria-label="([^"]+)">(.*?)<\/div>/g)];
+    expect(pipelines.map((m) => m[1])).toEqual([
+      'Implement done, CI failed, Staged not started, Released not started',
+      'Implement done, CI done, QA in progress, Staged not started, Released not started',
+    ]);
+    expect(text(pipelines[1][2])).toBe('ImplementCIQAStagedReleased');
+    expect([...pipelines[0][2].matchAll(/work-step--([a-z-]+)/g)].map((m) => m[1])).toEqual([
+      'done', 'failed', 'not-started', 'not-started',
+    ]);
+    expect(pipelines[1][2]).toContain('work-step--in-progress');
   });
 
   it('keeps the lists after a failed refresh and shows only "Couldn\'t refresh" and the last success time', () => {

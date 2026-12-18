@@ -11,10 +11,10 @@ import { SLIDE_MS } from './WorkPanel';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const AT = '2026-12-17T09:00:00Z';
-const projects: Project[] = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' }];
+const projects: Project[] = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false }];
 
 function job(fields: Partial<Job>): Job {
-  return { id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, updated_at: AT, ...fields };
+  return { id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, stage: 'implement', updated_at: AT, ...fields };
 }
 function jobDetail(fields: Partial<JobDetail>): JobDetail {
   return { ...job({}), request: 'r', criteria: ['c'], depends: [], revises: null, revised_by: [], created_at: AT, runs: [], events: [], ...fields };
@@ -104,8 +104,13 @@ async function show(element: React.ReactElement) {
 
 const $ = (selector: string) => container.querySelector<HTMLElement>(selector);
 const panel = () => $('.work-panel');
-const rowLink = (label: string) =>
-  [...container.querySelectorAll<HTMLAnchorElement>('.work-row-link')].find((a) => a.textContent?.startsWith(label))!;
+/** The first row link to a job or issue named like "job #35". */
+const rowLink = (name: string) => {
+  const [kind, id] = name.split(' #');
+  return [...container.querySelectorAll<HTMLAnchorElement>('.work-row-link')].find(
+    (a) => a.getAttribute('href') === `/work/${kind}s/${id}`,
+  )!;
+};
 
 /** Clicks like a person: returns whether the browser would have followed the link (jsdom cannot navigate). */
 async function click(element: Element, init: MouseEventInit = {}) {

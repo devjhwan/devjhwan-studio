@@ -8,8 +8,12 @@ export interface Job {
   detail: string;
   release_pr: number | null;
   issue_id: number | null;
+  /** The step the job is at, or where it stopped if failed or cancelled. */
+  stage: Stage;
   updated_at: string;
 }
+
+export type Stage = 'implement' | 'ci' | 'qa' | 'merge' | 'release' | 'done';
 
 export interface Issue {
   id: number;
@@ -25,6 +29,8 @@ export interface Project {
   name: string;
   repo: string;
   description: string;
+  /** Whether the project's jobs go through a QA check. */
+  qa: boolean;
 }
 
 export type Label = 'In progress' | 'Queued' | 'Blocked';
@@ -152,6 +158,59 @@ export const ACTIVE_ORDER: StateLabel[][] = [['Blocked'], ['In progress'], ['Que
 export function buildColumns(jobs: Job[], issues: Issue[], projects: Project[]): Columns {
   return { releases: releaseRows(jobs, projects), issues: issueRows(issues, jobs), active: jobRows(jobs, ACTIVE_ORDER) };
 }
+
+/** The numbers of the first screen's summary tiles. */
+export interface Totals {
+  /** Open release pull requests. */
+  readyToMerge: number;
+  blocked: number;
+  inProgress: number;
+  queued: number;
+}
+
+export function totals({ releases, active }: Columns): Totals {
+  const count = (label: Label) => active.filter((row) => row.label === label).length;
+  return {
+    readyToMerge: releases.filter((row) => row.pr !== null).length,
+    blocked: count('Blocked'),
+    inProgress: count('In progress'),
+    queued: count('Queued'),
+  };
+}
+
+export type Mark = 'done' | 'in progress' | 'failed' | 'not started';
+
+export interface Step {
+  name: string;
+  mark: Mark;
+}
+
+const STEPS: [Stage, string][] = [
+  ['implement', 'Implement'],
+  ['ci', 'CI'],
+  ['qa', 'QA'],
+  ['merge', 'Staged'],
+  ['release', 'Released'],
+];
+
+/** A job's steps and how far it got; without the QA step when its project has no QA check. */
+export function pipeline(job: Job, qa: boolean): Step[] {
+  const at = job.stage === 'done' ? STEPS.length : STEPS.findIndex(([stage]) => stage === job.stage);
+  const atMark: Mark =
+    job.state === 'failed' || (job.state === 'checking' && job.detail.startsWith(NEEDS_PERSON))
+      ? 'failed'
+      : job.state === 'cancelled'
+        ? 'not started'
+        : 'in progress';
+  return STEPS.flatMap(([stage, name], i) =>
+    qa || stage !== 'qa'
+      ? [{ name, mark: job.state === 'queued' || i > at ? 'not started' : i < at ? 'done' : atMark }]
+      : [],
+  );
+}
+
+/** The steps as text, e.g. "Implement done, CI in progress, Staged not started, Released not started". */
+export const pipelineText = (steps: Step[]) => steps.map(({ name, mark }) => `${name} ${mark}`).join(', ');
 
 /** An issue's linked jobs: In progress, Queued and Blocked, then Staged, then Released and Cancelled. */
 export const issueJobRows = (jobs: Job[]) =>

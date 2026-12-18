@@ -9,11 +9,11 @@ const text = (html: string) =>
   html.replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const BARE_NUMBER = /(?<!(job|issue|PR) )#\d/;
 const AT = '2026-12-17T09:00:00Z';
-const STUDIO: Project = { id: 'studio', name: 'Studio site', repo: 'devjhwan/devjhwan-studio', description: '' };
+const STUDIO: Project = { id: 'studio', name: 'Studio site', repo: 'devjhwan/devjhwan-studio', description: '', qa: false };
 
 function job(fields: Partial<Job>): Job {
   return {
-    id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, updated_at: AT,
+    id: 1, project_id: 'studio', title: 'A job', state: 'queued', detail: '', release_pr: null, issue_id: null, stage: 'implement', updated_at: AT,
     ...fields,
   };
 }
