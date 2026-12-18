@@ -369,7 +369,7 @@ main {
   text-decoration: none;
 }
 
-.work-tile:hover {
+.work-tile:is(a):hover {
   border-color: var(--color-accent);
 }
 
@@ -721,6 +721,58 @@ main {
 .work-row-link:focus-visible {
   color: var(--color-accent);
   text-decoration: underline;
+}
+
+/* /work/projects: one card per project; its name links the whole card, the repository link sits above it. */
+.work-projects {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-project-repo {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.work-project-description {
+  display: -webkit-box;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.work-project .work-row-meta {
+  margin-top: var(--space-3);
+}
+
+/*
+ * A project page: the tiles, then its sections in one column in the order
+ * Release waiting, Active jobs, Open issues, Recently finished. From 768px
+ * Active jobs comes first across the width, Release waiting and Open issues
+ * sit side by side under it, and Recently finished spans the bottom.
+ */
+.work-project-page > h1 {
+  margin-bottom: var(--space-2);
+}
+
+.work-project-page > .work-tiles {
+  margin-top: var(--space-5);
+}
+
+.work-project-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
 }
 
 /* Job, issue and project details: on their pages and in the panel. */
@@ -1334,6 +1386,30 @@ main {
 
   .work-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-project-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'active active'
+      'release issues'
+      'finished finished';
+  }
+
+  .work-project-active {
+    grid-area: active;
+  }
+
+  .work-project-release {
+    grid-area: release;
+  }
+
+  .work-project-issues {
+    grid-area: issues;
+  }
+
+  .work-project-finished {
+    grid-area: finished;
   }
 
   .work-filters {

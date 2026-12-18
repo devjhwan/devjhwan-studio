@@ -11,6 +11,7 @@ import {
   stepStatus,
   progressOf,
   progressText,
+  projectCards,
   runKind,
   runTokens,
   stateLabel,
@@ -329,5 +330,39 @@ describe('issue progress', () => {
 
   it('is all zero without jobs', () => {
     expect(progressOf([])).toEqual({ released: 0, staged: 0, inProgress: 0, queued: 0, blocked: 0, total: 0 });
+  });
+});
+
+describe('projectCards', () => {
+  const project = (id: string, name: string): Project => ({ id, name, repo: `devjhwan/${id}`, description: '', qa: false });
+
+  it('counts staged, blocked and in progress jobs and open issues of each project', () => {
+    const [card] = projectCards(
+      [project('studio', 'Studio')],
+      [
+        job({ state: 'staged' }),
+        job({ state: 'staged' }),
+        job({ state: 'failed' }),
+        job({ state: 'checking', detail: 'needs a person to merge' }),
+        job({ state: 'running' }),
+        job({ state: 'checking' }),
+        job({ state: 'queued' }),
+        job({ state: 'running', project_id: 'mao' }),
+      ],
+      [issue({ id: 1, project_ids: ['studio', 'mao'] }), issue({ id: 2, project_ids: ['mao'] }), issue({ id: 3, state: 'closed' })],
+    );
+    expect(card).toMatchObject({ staged: 2, blocked: 2, inProgress: 2, openIssues: 1 });
+  });
+
+  it('orders by more blocked, then more staged, then more in progress, then name', () => {
+    const projects = ['b', 'a', 'staged', 'blocked', 'running', 'busy'].map((id) => project(id, id));
+    const jobs = [
+      job({ project_id: 'blocked', state: 'failed' }),
+      job({ project_id: 'staged', state: 'staged' }),
+      job({ project_id: 'busy', state: 'staged' }),
+      job({ project_id: 'busy', state: 'running' }),
+      job({ project_id: 'running', state: 'running' }),
+    ];
+    expect(projectCards(projects, jobs, []).map((card) => card.project.id)).toEqual(['blocked', 'busy', 'staged', 'running', 'a', 'b']);
   });
 });

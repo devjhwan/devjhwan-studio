@@ -126,3 +126,22 @@ describe('/work job pipeline', () => {
     }
   });
 });
+
+describe('/work projects', () => {
+  const desktop = css.slice(css.lastIndexOf('@media (min-width: 768px)'));
+
+  it('clamps a project card description to two lines with an ellipsis and keeps the repository link above the card link', () => {
+    expect(rule('.work-project-description')).toContain('-webkit-line-clamp: 2;');
+    expect(rule('.work-project-description')).toContain('overflow: hidden;');
+    expect(rule('.work-project-repo')).toContain('position: relative;');
+    expect(rule('.work-project-repo')).toContain('z-index: 1;');
+  });
+
+  it('stacks the project page sections in one column below 768px and from 768px puts Active jobs and Recently finished across, Release waiting and Open issues side by side', () => {
+    expect(rule('.work-project-sections')).toContain('grid-template-columns: minmax(0, 1fr);');
+    expect(desktop).toContain("    grid-template-areas:\n      'active active'\n      'release issues'\n      'finished finished';");
+    for (const area of ['active', 'release', 'issues', 'finished']) {
+      expect(desktop).toContain(`  .work-project-${area} {\n    grid-area: ${area};\n  }`);
+    }
+  });
+});

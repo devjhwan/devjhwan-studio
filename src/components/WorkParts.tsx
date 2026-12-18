@@ -282,6 +282,29 @@ export function ReleaseJobs({ row }: { row: ReleaseRow }) {
   );
 }
 
+/**
+ * A summary tile: label, number and a small note. With `href` the whole tile
+ * is a link; without, the note may hold links of its own.
+ */
+export function Tile({ href, label, value, note, warning = false }: {
+  href?: string; label: string; value: number; note: ReactNode; warning?: boolean;
+}) {
+  const content = (
+    <>
+      <span className="work-tile-label">{label}</span>
+      <span className={warning ? 'work-tile-value work-tile-value--warning' : 'work-tile-value'}>{value}</span>
+      <span className="work-tile-note">{note}</span>
+    </>
+  );
+  return href ? (
+    <a className="work-tile" href={href}>
+      {content}
+    </a>
+  ) : (
+    <div className="work-tile">{content}</div>
+  );
+}
+
 /** Loads with `createLoad` now and every minute while the tab is visible; starts over when `key` changes. */
 export function useRefresh<T>(key: string, createLoad: () => () => Promise<T | null>): WorkState<T> {
   const [state, setState] = useState<WorkState<T>>({ data: null, lastSuccess: null, failed: false });
