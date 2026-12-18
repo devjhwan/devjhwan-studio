@@ -106,7 +106,7 @@ describe('job detail', () => {
     expect(html).toContain(
       'aria-label="Implement done, CI done, Staged done, Released in progress"',
     );
-    expect(html).toContain('<span class="work-step work-step--done"><span class="work-dot"></span>Implement</span>');
+    expect(html).toMatch(/<span class="work-step work-step--done"><span class="work-dot" aria-hidden="true"><svg class="icon work-dot-icon" data-icon="check"[^]*?<\/svg><\/span>Implement<\/span>/);
     const withQa = render35({}, [{ ...STUDIO, qa: true }]);
     expect(withQa).toContain('aria-label="Implement done, CI done, QA done, Staged done, Released in progress"');
   });
@@ -125,13 +125,14 @@ describe('job detail', () => {
   ] as const)('tints the status box of %o %s', (fields, tone, label) => {
     const other = render35({ detail: '', ...fields });
     expect(other).toContain(`<p class="work-status work-status--${tone}"><strong>${label}</strong>`);
-    expect(other).toContain(`work-pill--${tone}">${label}</span>`);
+    const spinner = label === 'In progress' ? '<span class="work-spinner work-pill-spinner" aria-hidden="true"></span>' : '';
+    expect(other).toContain(`work-pill--${tone}">${spinner}${label}</span>`);
   });
 
   describe('phone timeline', () => {
     const steps = (html: string) => between(html, '<div class="work-steps">', '<p class="work-status');
     const rows = (html: string) =>
-      [...steps(html).matchAll(/<li class="([^"]+)"><span class="work-dot"><\/span><span class="work-steps-name">([^<]+)<\/span><span class="work-steps-mark">([^<]+)<\/span>(.*?)<\/li>/gs)]
+      [...steps(html).matchAll(/<li class="([^"]+)"><span class="(?:work-spinner )?work-dot" aria-hidden="true">(?:<svg[^]*?<\/svg>)?<\/span><span class="work-steps-name">([^<]+)<\/span><span class="work-steps-mark">([^<]+)<\/span>(.*?)<\/li>/gs)]
         .map(([, cls, name, mark, rest]) => [cls, name, mark, rest]);
 
     it('lists each step in order with its dot, name and capitalised mark, after the unchanged large pipeline', () => {
@@ -376,7 +377,7 @@ describe('issue detail', () => {
     expect(t.indexOf('Now')).toBeLessThan(t.indexOf('Waiting'));
     expect(t.indexOf('Waiting')).toBeLessThan(t.indexOf('Old'));
     expect(t).toContain('Dropped');
-    expect(jobs).toMatch(/Now<\/a><span class="work-pill work-pill--progress">In progress<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#3<\/span><span class="work-tag">mao<\/span><time /);
+    expect(jobs).toMatch(/Now<\/a><span class="work-pill work-pill--progress"><span class="work-spinner work-pill-spinner" aria-hidden="true"><\/span>In progress<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#3<\/span><span class="work-tag">mao<\/span><time /);
     expect(jobs).not.toContain('Issue #');
     expect(jobs.match(/class="work-pipeline"/g)).toHaveLength(5);
     expect(jobs).toContain('aria-label="Implement done, CI done, QA in progress, Staged not started, Released not started"');

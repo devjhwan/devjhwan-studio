@@ -34,6 +34,8 @@
   /* Status: in progress. */
   --color-progress: #8f5f00;
   --color-progress-soft: #fff4d6;
+  /* The check and X inside done and failed /work marks, on --color-ok and --color-warning. */
+  --color-on-mark: #ffffff;
   /* Behind grey pills. */
   --color-neutral-soft: #eef0f2;
   /* Buttons: the soft grey under a hovered and a pressed button, and a hovered primary button. */
@@ -104,6 +106,9 @@
   --focus-width: 2px;
   /* Outlines of the /work pipeline dots and the lines between them. */
   --mark-width: 2px;
+  /* The stroke of the check and X inside a mark, in 24-unit icon space, and one turn of an in-progress ring. */
+  --mark-icon-stroke: 3;
+  --duration-spin: 1s;
   --radius-card: 12px;
   /* Inputs, selects and text buttons. */
   --radius-control: 8px;
@@ -133,6 +138,7 @@
     --color-staged: #2f6b40;
     --color-progress: #f2c45a;
     --color-progress-soft: #33290f;
+    --color-on-mark: #16181b;
     --color-neutral-soft: #2c3036;
     --color-button-hover: #363b42;
     --color-button-press: #40464e;
@@ -420,6 +426,9 @@ main {
 }
 
 .work-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-small);
@@ -452,6 +461,32 @@ main {
   color: var(--color-muted);
 }
 
+/* An in-progress mark: a ring with a quarter gap that turns once per --duration-spin, still under reduced motion. */
+.work-spinner {
+  animation: work-spin var(--duration-spin) linear infinite;
+}
+
+@keyframes work-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-spinner {
+    animation: none;
+  }
+}
+
+.work-pill-spinner {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--mark-width) solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
 /* A job's steps: a dot each, joined by short lines; a step's line turns green once it is done. */
 .work-pipeline {
   display: flex;
@@ -478,11 +513,20 @@ main {
 }
 
 .work-dot {
+  display: flex;
   flex: none;
-  width: var(--space-3);
-  height: var(--space-3);
+  width: var(--space-4);
+  height: var(--space-4);
   border: var(--mark-width) solid var(--color-muted);
   border-radius: var(--radius-pill);
+}
+
+/* The white check or X inside a done or failed dot. */
+.work-dot-icon {
+  width: 100%;
+  height: 100%;
+  color: var(--color-on-mark);
+  stroke-width: var(--mark-icon-stroke);
 }
 
 .work-step--done .work-dot,
@@ -493,6 +537,7 @@ main {
 
 .work-step--in-progress .work-dot {
   border-color: var(--color-progress);
+  border-right-color: transparent;
 }
 
 .work-step--failed .work-dot {
@@ -1312,7 +1357,7 @@ main {
 }
 
 .button-chevron,
-.icon-button-icon {
+.icon {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -1519,8 +1564,56 @@ main {
   margin-bottom: var(--space-5);
 }
 
+/*
+ * The path at the top of a panel: a chip per part, joined by chevrons, on one
+ * line. Earlier parts are soft links that shrink first with an ellipsis; the
+ * last, the current place, is outlined in stronger text.
+ */
 .work-panel-path {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-small);
+}
+
+.work-panel-path-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+  line-height: var(--space-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-panel-path-chip:where(:hover, :focus-visible) {
+  background: var(--color-button-hover);
+  text-decoration: none;
+}
+
+.work-panel-path-chip[aria-current='page'] {
+  flex-shrink: 0;
+  border-color: var(--color-line);
+  background: none;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.work-panel-path-number {
+  font-family: var(--font-mono);
+}
+
+.work-panel-path-sep {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-muted);
 }
 
 @media (min-width: 768px) {

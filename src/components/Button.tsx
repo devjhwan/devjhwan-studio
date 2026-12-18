@@ -1,6 +1,7 @@
 /** The site's buttons: every <button> is a Button or an IconButton. */
 
 import type { ButtonHTMLAttributes, Ref } from 'react';
+import { Icon, type IconName } from './Icon';
 
 type NativeProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
@@ -29,13 +30,8 @@ export function Button({ variant, className, type = 'button', children, ...props
   );
 }
 
-const ICONS = {
-  close: 'M6 6l12 12M18 6 6 18',
-  'chevron-right': 'm9 6 6 6-6 6',
-};
-
 export interface IconButtonProps extends NativeProps {
-  icon: keyof typeof ICONS;
+  icon: IconName;
   /** What the button does, read out in place of the icon. */
   'aria-label': string;
   ref?: Ref<HTMLButtonElement>;
@@ -45,9 +41,7 @@ export interface IconButtonProps extends NativeProps {
 export function IconButton({ icon, type = 'button', ...props }: IconButtonProps) {
   return (
     <button {...props} type={type} className="icon-button">
-      <svg className="icon-button-icon" data-icon={icon} viewBox="0 0 24 24" aria-hidden="true">
-        <path d={ICONS[icon]} />
-      </svg>
+      <Icon name={icon} className="icon-button-icon" />
     </button>
   );
 }
