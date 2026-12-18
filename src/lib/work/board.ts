@@ -4,6 +4,8 @@ export interface Job {
   id: number;
   project_id: string;
   title: string;
+  /** A short plain-text summary in Korean for people; "" or missing when there is none. */
+  summary?: string;
   state: 'queued' | 'running' | 'checking' | 'staged' | 'released' | 'failed' | 'cancelled';
   detail: string;
   release_pr: number | null;

@@ -74,6 +74,26 @@ describe('job detail', () => {
     ]))).toBe(true);
   });
 
+  describe('summary', () => {
+    const SUMMARY = '패널을 추가한다.\n목록에서 바로 연다.';
+    const withSummary = render35({ summary: SUMMARY });
+    const tag = `<p class="work-text" lang="ko">${SUMMARY}</p>`;
+
+    it('shows a summary as Korean plain text with its line breaks, under the title block and above the progress card', () => {
+      expect(withSummary).toContain(tag);
+      expect(rising(inOrder(withSummary, ['job #35 · studio', tag, 'work-progress']))).toBe(true);
+    });
+
+    it('changes nothing else in the job view', () => {
+      expect(withSummary.replace(tag, '')).toBe(html);
+    });
+
+    it.each([['empty', ''], ['missing', undefined]])('shows nothing for a %s summary', (_, summary) => {
+      expect(render35({ summary })).toBe(html);
+      expect(html).not.toContain('lang="ko"');
+    });
+  });
+
   it('draws the pipeline large with four steps without QA, five with it, and each name under its dot', () => {
     expect(html).toContain(
       'aria-label="Implement done, CI done, Staged done, Released in progress"',
