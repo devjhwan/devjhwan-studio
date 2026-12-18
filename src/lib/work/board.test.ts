@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildColumns,
   childIssues,
+  actionText,
   eventTone,
+  issueEventText,
   issueJobRows,
   labelOf,
   latestFinished,
@@ -12,6 +14,7 @@ import {
   progressOf,
   progressText,
   projectCards,
+  revisionOf,
   runKind,
   runTokens,
   stateLabel,
@@ -309,7 +312,9 @@ describe('job details', () => {
   });
 
   it('colours events: failures and errors red, staged and released green, the newest of a running or checking job yellow', () => {
-    const event = (type: string): JobEvent => ({ id: 1, type, detail: '', actor: null, at: '2026-12-01T00:00:00Z' });
+    const event = (action: string): JobEvent => ({
+      id: 1, item_type: 'job', item_id: '1', action, detail: '', actor: 'system', at: '2026-12-01T00:00:00Z',
+    });
     const running = job({ state: 'running' });
     expect(eventTone(event('ci_failed'), true, running)).toBe('failed');
     expect(eventTone(event('Error'), false, running)).toBe('failed');
@@ -319,6 +324,31 @@ describe('job details', () => {
     expect(eventTone(event('started'), true, job({ state: 'checking' }))).toBe('progress');
     expect(eventTone(event('started'), false, running)).toBe('neutral');
     expect(eventTone(event('queued'), true, job({ state: 'queued' }))).toBe('neutral');
+    expect(eventTone(event('created'), true)).toBe('neutral');
+    expect(eventTone(event('failed'), true)).toBe('failed');
+  });
+});
+
+describe('issue events', () => {
+  const event = (fields: Partial<JobEvent>): JobEvent => ({
+    id: 1, item_type: 'issue', item_id: '28', action: 'created', detail: '', actor: 'system', at: '2026-12-01T00:00:00Z', ...fields,
+  });
+
+  it('writes actions in words', () => {
+    expect(['created', 'parent_changed', 'projects_changed'].map(actionText)).toEqual(['created', 'parent changed', 'projects changed']);
+  });
+
+  it('writes an issue\'s own events by their action and a job\'s as "job #n <action>"', () => {
+    expect(issueEventText(event({ action: 'projects_changed' }))).toBe('projects changed');
+    expect(issueEventText(event({ item_type: 'job', item_id: '57', action: 'staged' }))).toBe('job #57 staged');
+    expect(issueEventText(event({ item_type: 'job', item_id: '57', action: 'checking' }))).toBe('job #57 checking');
+  });
+
+  it('reads the revision of an issue\'s "edited" event and of no other', () => {
+    expect(revisionOf(event({ action: 'edited', detail: 'revision 12' }))).toBe(12);
+    expect(revisionOf(event({ action: 'edited', detail: 'revision x' }))).toBeNull();
+    expect(revisionOf(event({ action: 'created', detail: 'revision 12' }))).toBeNull();
+    expect(revisionOf(event({ item_type: 'job', action: 'edited', detail: 'revision 12' }))).toBeNull();
   });
 });
 

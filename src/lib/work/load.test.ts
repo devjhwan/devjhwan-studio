@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLoader, issueListQuery, issueLoader, jobListQuery, jobLoader, listLoader, MISSING, projectLoader } from './load';
+import { createLoader, issueListQuery, issueLoader, jobListQuery, jobLoader, listLoader, MISSING, projectLoader, revisionLoader } from './load';
 
 /**
  * A fake /api/work: pages of `lists[url without page]`, `records[path]` as it
@@ -107,6 +107,34 @@ describe('detail loaders', () => {
     const urls = fetch.mock.calls.map(([url]) => url);
     expect(urls).toContain('/api/work/jobs?state=released&project_id=studio&page=1&size=10');
     expect(urls).toContain('/api/work/jobs?state=cancelled&project_id=studio&page=1&size=10');
+  });
+
+  const revisions = [{ id: 3, title: 'a' }, { id: 7, title: 'b' }];
+  const records = {
+    'issues/12/revisions': revisions,
+    'issues/12/revisions/3': { id: 3, body: 'one' },
+    'issues/12/revisions/7': { id: 7, body: 'two' },
+  };
+
+  it('loads a revision, its place among the revisions and the revision before it', async () => {
+    const { fetch } = fakeApi({}, records);
+    expect(await revisionLoader(fetch as never, '12', '7')()).toEqual({
+      revision: { id: 7, body: 'two' }, position: { k: 2, total: 2, previous: 3 }, previous: { id: 3, body: 'one' },
+    });
+  });
+
+  it('loads no earlier revision for the first', async () => {
+    const { fetch } = fakeApi({}, records);
+    expect(await revisionLoader(fetch as never, '12', '3')()).toEqual({
+      revision: { id: 3, body: 'one' }, position: { k: 1, total: 2, previous: null }, previous: null,
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves to MISSING for an unknown issue or a revision not in the issue's list", async () => {
+    const { fetch } = fakeApi({}, records);
+    expect(await revisionLoader(fetch as never, '99', '3')()).toBe(MISSING);
+    expect(await revisionLoader(fetch as never, '12', '5')()).toBe(MISSING);
   });
 
   it('resolves to MISSING for an unknown job, issue or project', async () => {

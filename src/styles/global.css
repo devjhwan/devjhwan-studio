@@ -104,6 +104,9 @@
 
   --line-width: 1px;
   --focus-width: 2px;
+  /* The revision diff: the accent bar left of an added line and the underline under its changed words. */
+  --diff-bar-width: 3px;
+  --diff-word-underline: 2px;
   /* Outlines of the /work pipeline dots and the lines between them. */
   --mark-width: 2px;
   /* The stroke of the check, X and ! inside a mark, in 24-unit icon space, and one turn of an in-progress ring. */
@@ -1106,6 +1109,12 @@ main {
   display: none;
 }
 
+/* Who made the change: small and muted after the event's heading. */
+.work-event-actor {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
 .work-event-dot::after {
   top: var(--space-2);
   left: calc(50% - var(--space-3) / 2);
@@ -1125,6 +1134,98 @@ main {
 
 .work-event--progress .work-event-dot::after {
   background: var(--color-progress);
+}
+
+/* /work/issues/{id}/revisions/{rev}: one version of an issue's title and body, in the text column. */
+.work-revision {
+  max-width: var(--width-text);
+}
+
+.work-breadcrumb {
+  margin-bottom: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-revision h1 {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-h2);
+}
+
+.work-revision > .work-meta {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-small);
+}
+
+.work-revision-actor {
+  color: var(--color-text);
+}
+
+.work-revision [role='tabpanel'] > .work-meta {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-small);
+}
+
+.work-revision [role='tabpanel'] > h2,
+.work-revision > h2 {
+  margin: 0 0 var(--space-3);
+}
+
+/*
+ * The changes: one row per line, a mark column then the text in the body
+ * font. Long lines wrap; nothing scrolls sideways.
+ */
+.work-diff {
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+.work-diff-line {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr);
+  column-gap: var(--space-2);
+  min-height: calc(var(--font-size-body) * var(--line-height-body));
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-left: var(--diff-bar-width) solid transparent;
+}
+
+.work-diff-mark {
+  color: var(--color-muted);
+  font-size: var(--font-size-xsmall);
+  text-align: center;
+  user-select: none;
+}
+
+.work-diff-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.work-diff-line--add {
+  border-left-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.work-diff-line--add .work-diff-mark {
+  color: var(--color-accent);
+}
+
+.work-diff-line--del {
+  color: var(--color-muted);
+}
+
+.work-diff-line--del .work-diff-text {
+  text-decoration: line-through;
+}
+
+.work-diff-word {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+.work-diff-line--add .work-diff-word {
+  text-decoration: underline var(--diff-word-underline) var(--color-accent);
+  text-underline-offset: var(--space-1);
 }
 
 /* A long description: cut with a fade until "Show more". */
@@ -1413,6 +1514,46 @@ main {
   .button-chevron {
     transition: transform var(--duration-slide) ease;
   }
+}
+
+/*
+ * Tabs as a pill segmented control: a soft grey track, the selected tab a
+ * card-coloured pill in ink, the others muted.
+ */
+.segmented {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+}
+
+.segmented-option {
+  min-height: var(--button-height);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-muted);
+}
+
+.segmented-option:hover:not([aria-selected='true']) {
+  color: var(--color-text);
+}
+
+.segmented-option[aria-selected='true'] {
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+/* A folded run of unchanged lines: a full-width button between dashed lines. */
+.work-diff-fold {
+  display: flex;
+  width: 100%;
+  border-top: var(--line-width) dashed var(--color-line);
+  border-bottom: var(--line-width) dashed var(--color-line);
+  border-radius: 0;
+  font-size: var(--font-size-xsmall);
+  font-weight: normal;
 }
 
 /* Show more, less and all, below what they open. */
