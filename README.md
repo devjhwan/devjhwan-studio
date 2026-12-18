@@ -15,6 +15,7 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/blog`     | Blog list                |
 | `/work`     | Work screen              |
 | `/work/jobs`, `/work/issues` | All jobs, all issues |
+| `/work/stats` | Jobs, cost and time charts |
 | `/work/jobs/{id}`, `/work/issues/{id}`, `/work/projects/{id}` | Job, issue and project details (Worker) |
 | `/work/issues/{id}/revisions/{rev}` | One version of an issue's title and body (Worker) |
 | `/api/work/*` | Read-only relay to MAO (Worker) |
@@ -28,8 +29,8 @@ job; a linked one shows its issue). Jobs and issues are always written
 "job #n" and "issue #n", never a bare "#n".
 
 Every `/work` page has a two-row menu: the site menu made compact, then "Work"
-with the tabs Overview (`/work`), Jobs and Issues (job and issue pages mark
-their kind's tab, project pages none). The first screen's summary tiles share
+with the tabs Overview (`/work`), Jobs, Issues, Projects and Stats (job, issue
+and project pages mark their kind's tab). The first screen's summary tiles share
 the rows of one grid (CSS subgrid), so label, number and note line up.
 
 A card list on the Overview or a project page taller than 1.25 × 420px
@@ -43,7 +44,8 @@ properties, criteria, the request as Markdown (collapsed), runs as cards with th
 activity timeline), issue (title and state, a progress card with a bar of its
 linked jobs by state, properties, the body as Markdown folded past 180px,
 child issues, linked jobs with their pipelines and an activity timeline) or project (summary, release
-waiting, active jobs, open issues and the latest released or cancelled jobs).
+waiting, active jobs, open issues, the latest released or cancelled jobs and a
+Jobs chart of its last 12 weeks).
 They are rendered on request as a shell only; React loads the data.
 
 Both activity timelines show the newest 10 events first, then "Show all"; each
@@ -72,6 +74,18 @@ characters). The filters, search and page are kept only on the page: never in
 the address or in storage. Rows open the panel; closing it leaves the list as it
 was.
 
+`/work/stats` charts MAO's `GET /stats`: a Day / Week / Month switch (Week at
+first) and a project select, kept only on the page. Three tiles show today's
+implement + QA cost, the jobs released in the current day, week or month with
+how many were registered, and the average minutes per registered job. Three
+cards chart the last 30 days, 12 weeks or 12 months in Madrid time: Jobs
+(registered and released, side by side), Cost (implement and QA, stacked) and
+Time (waiting, working and QA, stacked, in minutes or hours). Jobs and Cost sit
+side by side from 768px, Time below them. The charts are SVG drawn by React at
+the card's real width (`src/components/StatsChart.tsx`), filled with
+`--color-series-1` to `-3`; each has a legend, a tooltip per column on hover or
+tap, and a Table button that shows the same numbers, newest first.
+
 Every view loads in the browser from `/api/work`, then again every minute with
 `If-None-Match` while the tab is visible. A failed refresh keeps what is shown
 and shows "Couldn't refresh" with the time of the last success. An unknown id
@@ -79,11 +93,12 @@ shows "job #n not found" (likewise for issues and projects).
 
 The relay is `src/pages/api/work/[...path].ts` (logic in
 `src/lib/work/relay.ts`). It relays `GET /api/work/jobs`, `/issues`,
-`/projects`, `/jobs/{id}`, `/issues/{id}`, `/issues/{id}/revisions` and
+`/projects`, `/stats`, `/jobs/{id}`, `/issues/{id}`, `/issues/{id}/revisions` and
 `/issues/{id}/revisions/{rev}` (digits-only ids) to the same MAO
 paths, passing on only `If-None-Match` and the query parameters `state`,
 `page`, `size`, `project_id`, `q` (at most 200 characters), `parent_id` and
-`issue_id` (digits) and `top_level` (`true` or `false`); a value not in that
+`issue_id` (digits) and `top_level` (`true` or `false`), and to `/stats` only
+`unit` (`day`, `week` or `month`) and `project_id`; a value not in that
 form is dropped. A MAO 404 is passed back as 404. It drops the visitor's
 headers and adds `Authorization: Bearer <MAO_READ_TOKEN>`, a read-scope MAO
 token kept as a Worker secret. Other paths answer 404 and other methods 405.

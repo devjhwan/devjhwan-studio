@@ -149,6 +149,7 @@ describe('CardFold on the project page', () => {
     active: jobs(count),
     issues: Array.from({ length: count }, (_, i) => ({ id: i + 1, title: 'An issue', project_ids: ['studio'], parent_id: null, state: 'open', updated_at: AT })),
     finished: jobs(count, { state: 'released' }),
+    stats: null,
   });
   const CARDS = ['Release waiting', 'Active jobs', 'Open issues', 'Recently finished'];
 

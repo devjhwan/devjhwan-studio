@@ -1,19 +1,20 @@
 /**
  * The /api/work relay: forwards read-only requests (three lists, one job, one
- * issue and its body revisions) to MAO with the Worker's read token. Nothing else of the visitor's
+ * issue and its body revisions, the stats) to MAO with the Worker's read token. Nothing else of the visitor's
  * request reaches MAO.
  */
 
 export const MAO_URL = 'https://mao-server.onrender.com';
 
 /**
- * /api/work/jobs, /issues, /projects, /jobs/{id}, /issues/{id}, /issues/{id}/revisions and
+ * /api/work/jobs, /issues, /projects, /stats, /jobs/{id}, /issues/{id}, /issues/{id}/revisions and
  * /issues/{id}/revisions/{rev}, every id digits only.
  */
-const PATH = /^\/api\/work\/(?:jobs|issues|projects|jobs\/\d+|issues\/\d+(?:\/revisions(?:\/\d+)?)?)$/;
+const PATH = /^\/api\/work\/(?:jobs|issues|projects|stats|jobs\/\d+|issues\/\d+(?:\/revisions(?:\/\d+)?)?)$/;
 const DIGITS = /^\d+$/;
+type Params = Record<string, (value: string) => boolean>;
 /** The query parameters passed on to the lists, each with the form its values must have; other values are dropped. */
-const PARAMS: Record<string, (value: string) => boolean> = {
+const PARAMS: Params = {
   state: () => true,
   page: () => true,
   size: () => true,
@@ -22,6 +23,11 @@ const PARAMS: Record<string, (value: string) => boolean> = {
   parent_id: (value) => DIGITS.test(value),
   issue_id: (value) => DIGITS.test(value),
   top_level: (value) => value === 'true' || value === 'false',
+};
+/** The only query parameters passed on to /stats. */
+const STATS_PARAMS: Params = {
+  unit: (value) => value === 'day' || value === 'week' || value === 'month',
+  project_id: PARAMS.project_id,
 };
 /** One answer for every MAO failure, so visitors cannot tell the causes apart. */
 const UNAVAILABLE = 'The work server is unavailable.';
@@ -48,7 +54,8 @@ export async function relay(request: Request, { token, fetch, log }: RelayOption
   if (request.method !== 'GET') return json(405, { message: 'Method not allowed' }, { allow: 'GET' });
 
   const target = new URL(url.pathname.slice('/api/work'.length), MAO_URL);
-  for (const [name, valid] of Object.entries(PARAMS)) {
+  const params = url.pathname === '/api/work/stats' ? STATS_PARAMS : PARAMS;
+  for (const [name, valid] of Object.entries(params)) {
     for (const value of url.searchParams.getAll(name)) if (valid(value)) target.searchParams.append(name, value);
   }
   if (!token) {

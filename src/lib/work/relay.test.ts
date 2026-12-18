@@ -36,7 +36,7 @@ describe('relay', () => {
   it.each([
     '/api/work', '/api/work/', '/api/work/runs', '/api/work/jobs/', '/api/work/Jobs',
     '/api/work/jobs/abc', '/api/work/jobs/-1', '/api/work/jobs/1.5', '/api/work/jobs/1%20', '/api/work/jobs/1/runs',
-    '/api/work/issues/x1', '/api/work/projects/studio', '/api/work/projects/studio/results', '/api/work/stats',
+    '/api/work/issues/x1', '/api/work/projects/studio', '/api/work/projects/studio/results', '/api/work/stats/', '/api/work/stats/week',
     '/api/work/auth/tokens',
     '/api/work/issues/revisions', '/api/work/issues/x/revisions', '/api/work/issues/12/revisions/',
     '/api/work/issues/12/revisions/a', '/api/work/issues/12/revisions/-1', '/api/work/issues/12/revisions/1.5',
@@ -75,6 +75,22 @@ describe('relay', () => {
       ['issue_id', '15'],
       ['top_level', 'true'],
     ]);
+  });
+
+  it('relays GET /api/work/stats with only unit and project_id', async () => {
+    const { call, sent } = setup(async () => Response.json({ buckets: [] }));
+    const response = await call('/api/work/stats?unit=week&project_id=studio&state=open&page=2&size=5&q=x&token=x');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ buckets: [] });
+    expect(sent().url).toBe(`${MAO_URL}/stats?unit=week&project_id=studio`);
+  });
+
+  it('passes only day, week or month as the unit, and the unit to no list', async () => {
+    const { call, sent, fetch } = setup();
+    await call('/api/work/stats?unit=year&unit=Day&unit=day&unit=month');
+    expect(sent().url).toBe(`${MAO_URL}/stats?unit=day&unit=month`);
+    await call('/api/work/jobs?unit=week');
+    expect(String(fetch.mock.calls[1][0])).toBe(`${MAO_URL}/jobs`);
   });
 
   it('drops q, parent_id, issue_id and top_level values not in their form', async () => {

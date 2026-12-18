@@ -54,6 +54,8 @@ function fakeApi() {
       if (!body) return new Response('', { status: 404 });
     } else if (path === 'projects') {
       body = projects;
+    } else if (path === 'stats') {
+      body = { unit: q.get('unit'), project_id: q.get('project_id'), buckets: [] };
     } else if (path === 'jobs') {
       body = page(Object.values(JOBS).filter((j) =>
         (!q.has('state') || j.state === q.get('state')) && (!q.has('issue_id') || String(j.issue_id) === q.get('issue_id'))));
@@ -77,6 +79,10 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-12-17T10:00:00Z') });
   api = fakeApi();
   vi.stubGlobal('fetch', api.fetch);
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    disconnect() {}
+  });
   wide = true;
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(min-width: 768px)' && wide,
