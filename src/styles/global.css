@@ -7,15 +7,29 @@
 :root {
   color-scheme: light dark;
 
-  /* Colours (light). Every text colour has at least 4.5:1 contrast on --color-bg. */
+  /*
+   * Colours (light). Every text colour has at least 4.5:1 contrast on --color-bg
+   * and --color-card, and each status colour on its soft background.
+   */
   --color-bg: #f7f7f8;
+  /* Behind cards: lists and tiles. */
+  --color-card: #ffffff;
   --color-text: #1f2328;
   --color-muted: #5b616b;
   --color-line: #dfe1e5;
   /* Links, current nav item, focus outlines, small highlights only. */
   --color-accent: #1f5fbf;
-  /* "Blocked" labels and error banners only. */
+  /* "Blocked" labels, failures and error banners only. */
   --color-warning: #b42318;
+  --color-warning-soft: #fdecea;
+  /* Status: done and staged. */
+  --color-ok: #1a7f37;
+  --color-ok-soft: #edf7f0;
+  /* Status: in progress. */
+  --color-progress: #8f5f00;
+  --color-progress-soft: #fff4d6;
+  /* Behind grey pills. */
+  --color-neutral-soft: #eef0f2;
   /* Behind the /work popup panel. */
   --color-backdrop: rgb(0 0 0 / 0.45);
 
@@ -34,6 +48,8 @@
   --width-wide: 1200px;
   /* The /work panel at 768px and wider. */
   --width-panel: 560px;
+  /* The narrowest a /work summary tile gets before the row wraps. */
+  --width-tile: 96px;
 
   /* Device fonts only. */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -47,8 +63,14 @@
   --line-height-body: 1.6;
   --line-height-heading: 1.25;
 
+  --font-size-small: 14px;
+
   --line-width: 1px;
   --focus-width: 2px;
+  /* Outlines of the /work pipeline dots and the lines between them. */
+  --mark-width: 2px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
 
   /* The /work panel: above the page, and how long it takes to slide in or out. */
   --layer-panel: 10;
@@ -58,11 +80,18 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #16181b;
+    --color-card: #1d2024;
     --color-text: #e6e8eb;
     --color-muted: #a3a9b1;
     --color-line: #2c3036;
     --color-accent: #7cb0ff;
     --color-warning: #ff8a80;
+    --color-warning-soft: #3b1d1b;
+    --color-ok: #6fdc8c;
+    --color-ok-soft: #17301f;
+    --color-progress: #f2c45a;
+    --color-progress-soft: #33290f;
+    --color-neutral-soft: #2c3036;
     --color-backdrop: rgb(0 0 0 / 0.65);
   }
 }
@@ -194,20 +223,141 @@ main {
   margin: 0;
 }
 
-/* /work: three columns of lists, stacked below 768px. */
+/*
+ * /work: summary tiles, Active jobs, then Release PRs and Open issues in two
+ * columns, stacked below 768px. Lists and tiles sit in cards.
+ */
 .work-banner {
   padding: var(--space-3) var(--space-4);
   border: var(--line-width) solid var(--color-warning);
   color: var(--color-warning);
 }
 
-.work-columns {
-  display: grid;
-  gap: var(--space-6);
+.work-card,
+.work-tile {
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
 }
 
-.work-columns h2 {
+.work-card {
+  padding: var(--space-4);
+}
+
+.work-card h2 {
   margin-top: 0;
+}
+
+.work-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.work-tile {
+  display: flex;
+  flex: 1 1 var(--width-tile);
+  flex-direction: column;
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.work-tile:hover {
+  border-color: var(--color-accent);
+}
+
+.work-tile-label,
+.work-tile-note {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-tile-value {
+  font-size: var(--font-size-h1);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+}
+
+.work-tile-value--warning {
+  color: var(--color-warning);
+}
+
+.work-columns {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.work-pill {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.work-pill--blocked {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.work-pill--progress {
+  background: var(--color-progress-soft);
+  color: var(--color-progress);
+}
+
+.work-pill--queued {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+}
+
+/* A job's steps: a dot and name each, joined by short lines; a step's line turns green once it is done. */
+.work-pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 0;
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.work-step + .work-step::before {
+  content: '';
+  width: var(--space-4);
+  height: var(--mark-width);
+  margin: 0 var(--space-1);
+  background: var(--color-line);
+}
+
+.work-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--mark-width) solid var(--color-muted);
+  border-radius: var(--radius-pill);
+}
+
+.work-step--done .work-dot,
+.work-step--done::before {
+  border-color: var(--color-ok);
+  background: var(--color-ok);
+}
+
+.work-step--in-progress .work-dot {
+  border-color: var(--color-progress);
+}
+
+.work-step--failed .work-dot {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
 }
 
 .work-list,
@@ -457,6 +607,6 @@ main {
   }
 
   .work-columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

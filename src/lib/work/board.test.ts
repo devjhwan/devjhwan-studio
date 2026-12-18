@@ -5,8 +5,11 @@ import {
   issueJobRows,
   labelOf,
   latestFinished,
+  pipeline,
+  pipelineText,
   runTokens,
   stateLabel,
+  totals,
   workPr,
   type Issue,
   type Job,
@@ -25,6 +28,7 @@ function job(fields: Partial<Job>): Job {
     detail: '',
     release_pr: null,
     issue_id: null,
+    stage: 'implement',
     updated_at: '2026-12-01T00:00:00Z',
     ...fields,
   };
@@ -37,8 +41,8 @@ function issue(fields: Partial<Issue> & { id: number }): Issue {
 }
 
 const projects: Project[] = [
-  { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' },
-  { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '' },
+  { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false },
+  { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '', qa: false },
 ];
 
 describe('labelOf', () => {
@@ -142,6 +146,60 @@ describe('Active jobs', () => {
       [2, 'Queued', null],
       [1, 'Queued', null],
     ]);
+  });
+});
+
+describe('summary tiles', () => {
+  it('counts open release PRs, Blocked, In progress and Queued jobs', () => {
+    const jobs = [
+      job({ project_id: 'studio', state: 'staged', release_pr: 7 }),
+      job({ project_id: 'mao', state: 'staged' }),
+      job({ state: 'failed' }),
+      job({ state: 'checking', detail: 'needs a person to merge' }),
+      job({ state: 'running' }),
+      job({ state: 'checking' }),
+      job({ state: 'checking' }),
+      job({ state: 'queued' }),
+      job({ state: 'released' }),
+    ];
+    expect(totals(buildColumns(jobs, [], projects))).toEqual({ readyToMerge: 1, blocked: 2, inProgress: 3, queued: 1 });
+  });
+});
+
+describe('pipeline', () => {
+  const marks = (fields: Partial<Job>, qa = true) => pipeline(job(fields), qa).map(({ mark }) => mark);
+  const D = 'done', P = 'in progress', F = 'failed', N = 'not started';
+
+  it('names the steps, with QA only for projects that have it', () => {
+    expect(pipeline(job({}), true).map(({ name }) => name)).toEqual(['Implement', 'CI', 'QA', 'Staged', 'Released']);
+    expect(pipeline(job({}), false).map(({ name }) => name)).toEqual(['Implement', 'CI', 'Staged', 'Released']);
+  });
+
+  it.each([
+    ['queued', 'implement', '', [N, N, N, N, N], [N, N, N, N]],
+    ['running', 'implement', '', [P, N, N, N, N], [P, N, N, N]],
+    ['checking', 'ci', '', [D, P, N, N, N], [D, P, N, N]],
+    ['checking', 'qa', '', [D, D, P, N, N], null],
+    ['checking', 'merge', 'merging', [D, D, D, P, N], [D, D, P, N]],
+    ['checking', 'merge', 'needs a person to merge: conflict', [D, D, D, F, N], [D, D, F, N]],
+    ['failed', 'implement', '', [F, N, N, N, N], [F, N, N, N]],
+    ['failed', 'ci', '', [D, F, N, N, N], [D, F, N, N]],
+    ['failed', 'qa', '', [D, D, F, N, N], null],
+    ['failed', 'merge', '', [D, D, D, F, N], [D, D, F, N]],
+    ['cancelled', 'implement', '', [N, N, N, N, N], [N, N, N, N]],
+    ['cancelled', 'ci', '', [D, N, N, N, N], [D, N, N, N]],
+    ['cancelled', 'merge', '', [D, D, D, N, N], [D, D, N, N]],
+    ['staged', 'release', '', [D, D, D, D, P], [D, D, D, P]],
+    ['released', 'done', '', [D, D, D, D, D], [D, D, D, D]],
+  ] as const)('%s at %s (%s)', (state, stage, detail, withQa, withoutQa) => {
+    expect(marks({ state, stage, detail })).toEqual(withQa);
+    if (withoutQa) expect(marks({ state, stage, detail }, false)).toEqual(withoutQa);
+  });
+
+  it('describes each step and its mark as text', () => {
+    expect(pipelineText(pipeline(job({ state: 'failed', stage: 'ci' }), false))).toBe(
+      'Implement done, CI failed, Staged not started, Released not started',
+    );
   });
 });
 

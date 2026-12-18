@@ -11,8 +11,8 @@ import { SLIDE_MS } from './WorkPanel';
 
 const AT = '2026-12-17T09:00:00Z';
 const projects: Project[] = [
-  { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' },
-  { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '' },
+  { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false },
+  { id: 'mao', name: 'MAO', repo: 'devjhwan/mao-server', description: '', qa: false },
 ];
 const STATES: Job['state'][] = ['queued', 'running', 'checking', 'staged', 'released', 'failed', 'cancelled'];
 
@@ -21,7 +21,7 @@ const JOBS: Job[] = Array.from({ length: 45 }, (_, i) => {
   const id = 45 - i;
   return {
     id, project_id: id % 2 ? 'studio' : 'mao', title: `Job ${id}`, state: STATES[id % 7], detail: '',
-    release_pr: null, issue_id: null, updated_at: AT,
+    release_pr: null, issue_id: null, stage: 'implement', updated_at: AT,
   };
 });
 const ISSUES: Issue[] = [

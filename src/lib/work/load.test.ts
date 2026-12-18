@@ -73,7 +73,7 @@ describe('createLoader', () => {
 });
 
 describe('detail loaders', () => {
-  const projects = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '' }];
+  const projects = [{ id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false }];
 
   it('loads a job and the projects', async () => {
     const { fetch } = fakeApi({ projects }, { 'jobs/35': { id: 35 } });
