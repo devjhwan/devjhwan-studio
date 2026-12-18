@@ -5,6 +5,8 @@ import {
   ACTIVE_ORDER,
   childIssues,
   eventTone,
+  issueEventDetail,
+  issueEventText,
   issueJobRows,
   issueRows,
   jobRows,
@@ -14,13 +16,16 @@ import {
   progressText,
   pullUrl,
   releaseRows,
+  revisionOf,
   runKind,
   runTokens,
   stateLabel,
   totalCost,
   workPr,
+  type EventTone,
   type Job,
   type JobDetail,
+  type JobEvent,
 } from '../lib/work/board';
 import {
   FINISHED_COUNT,
@@ -47,6 +52,7 @@ import {
   Pill,
   Pipeline,
   ReleaseJobs,
+  revisionHref,
   StepTimeline,
   Tile,
   Time,
@@ -160,31 +166,40 @@ function Runs({ runs, repo }: { runs: JobDetail['runs']; repo: string | undefine
   );
 }
 
-function Activity({ job }: { job: JobDetail }) {
+/**
+ * Events as a timeline, newest first: the latest EVENT_COUNT, then "Show all".
+ * Each line has its time, a dot in its tone, its heading and actor, and its detail.
+ */
+function Activity({ events, tone, head, detail = (event) => event.detail }: {
+  events: JobEvent[];
+  tone: (event: JobEvent, newest: boolean) => EventTone;
+  head: (event: JobEvent) => ReactNode;
+  detail?: (event: JobEvent) => string;
+}) {
   const [all, setAll] = useState(false);
-  const events = [...job.events].reverse();
+  const newestFirst = [...events].reverse();
   return (
     <section className="work-section">
       <h3>Activity</h3>
-      {events.length === 0 ? (
+      {newestFirst.length === 0 ? (
         <Empty>No events</Empty>
       ) : (
         <>
           <ol className="work-timeline">
-            {(all ? events : events.slice(0, EVENT_COUNT)).map((event, i) => (
-              <li key={event.id} className={`work-event work-event--${eventTone(event, i === 0, job)}`}>
+            {(all ? newestFirst : newestFirst.slice(0, EVENT_COUNT)).map((event, i) => (
+              <li key={event.id} className={`work-event work-event--${tone(event, i === 0)}`}>
                 <span className="work-event-time">
                   <Time at={event.at} />
                 </span>
                 <span className="work-event-dot" />
                 <div>
-                  <strong>{event.type}</strong>
-                  {event.detail && <p className="work-text work-meta">{event.detail}</p>}
+                  <strong>{head(event)}</strong> <span className="work-event-actor">{event.actor}</span>
+                  {detail(event) && <p className="work-text work-meta">{detail(event)}</p>}
                 </div>
               </li>
             ))}
           </ol>
-          {!all && events.length > EVENT_COUNT && (
+          {!all && newestFirst.length > EVENT_COUNT && (
             <Button variant="ghost" className="work-more" onClick={() => setAll(true)}>
               Show all
             </Button>
@@ -193,6 +208,22 @@ function Activity({ job }: { job: JobDetail }) {
       )}
     </section>
   );
+}
+
+/** An issue's event heading: a job's links to the job, an "edited" one to its revision. */
+function IssueEventHead({ event, issueId }: { event: JobEvent; issueId: number }) {
+  const text = issueEventText(event);
+  if (event.item_type === 'job') {
+    const target = { kind: 'job', id: event.item_id } as const;
+    return (
+      <>
+        <DetailLink target={target} />
+        {text.slice(nameOf(target).length)}
+      </>
+    );
+  }
+  const revision = revisionOf(event);
+  return revision === null ? <>{text}</> : <a href={revisionHref(issueId, revision)}>{text}</a>;
 }
 
 export function JobView({ data }: { data: JobData }) {
@@ -250,7 +281,7 @@ export function JobView({ data }: { data: JobData }) {
       </details>
 
       <Runs runs={job.runs} repo={repo} />
-      <Activity job={job} />
+      <Activity events={job.events} tone={(event, newest) => eventTone(event, newest, job)} head={(event) => event.action} />
     </article>
   );
 }
@@ -377,6 +408,13 @@ export function IssueView({ data }: { data: IssueData }) {
           </ul>
         )}
       </section>
+
+      <Activity
+        events={issue.events}
+        tone={eventTone}
+        head={(event) => <IssueEventHead event={event} issueId={issue.id} />}
+        detail={(event) => issueEventDetail(event, data.revisions)}
+      />
     </article>
   );
 }

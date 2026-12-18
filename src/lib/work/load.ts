@@ -1,6 +1,16 @@
 /** Fetches what each /work view needs from /api/work, with If-None-Match. */
 
-import { ACTIVE_STATES, type Issue, type IssueDetail, type Job, type JobDetail, type Project } from './board';
+import {
+  ACTIVE_STATES,
+  type Issue,
+  type IssueDetail,
+  type Job,
+  type JobDetail,
+  type Project,
+  type Revision,
+  type RevisionSummary,
+} from './board';
+import { positionOf, type Position } from './diff';
 
 export interface WorkData {
   jobs: Job[];
@@ -20,6 +30,8 @@ export interface IssueData {
   jobs: Job[];
   /** For whether each linked job's pipeline has a QA step. */
   projects: Project[];
+  /** The issue's revisions, oldest first, for "버전 k" on edited lines; null when they could not be read. */
+  revisions: RevisionSummary[] | null;
 }
 
 export interface ProjectData {
@@ -32,6 +44,13 @@ export interface ProjectData {
   issues: Issue[];
   /** The project's newest released and cancelled jobs. */
   finished: Job[];
+}
+
+export interface RevisionData {
+  revision: Revision;
+  position: Position;
+  /** The revision before it, to compare with; null for the first. */
+  previous: Revision | null;
 }
 
 /** What a detail loader resolves to when MAO has no such job, issue or project. */
@@ -144,13 +163,29 @@ export function jobLoader(fetch: typeof globalThis.fetch, id: string): () => Pro
 
 export function issueLoader(fetch: typeof globalThis.fetch, id: string): () => Promise<Found<IssueData> | null> {
   return detailLoader(fetch, async ({ get, all }) => {
-    const [issue, children, jobs, projects] = await Promise.all([
+    const [issue, children, jobs, projects, revisions] = await Promise.all([
       get<IssueDetail>(`/api/work/issues/${encodeURIComponent(id)}`),
       all<Issue>('issues', { parent_id: id }),
       all<Job>('jobs', { issue_id: id }),
       get<Project[]>('/api/work/projects'),
+      get<RevisionSummary[]>(`/api/work/issues/${encodeURIComponent(id)}/revisions`).catch(() => null),
     ]);
-    return { issue, children, jobs, projects };
+    return { issue, children, jobs, projects, revisions };
+  });
+}
+
+/** One revision of an issue's title and body, with the one before it; MISSING when the issue or the revision is not found. */
+export function revisionLoader(fetch: typeof globalThis.fetch, id: string, rev: string): () => Promise<Found<RevisionData> | null> {
+  return detailLoader(fetch, async ({ get }) => {
+    const base = `/api/work/issues/${encodeURIComponent(id)}/revisions`;
+    const list = await get<RevisionSummary[]>(base);
+    const position = positionOf(list, Number(rev));
+    if (!position) throw new NotFound(rev);
+    const [revision, previous] = await Promise.all([
+      get<Revision>(`${base}/${rev}`),
+      position.previous === null ? null : get<Revision>(`${base}/${position.previous}`),
+    ]);
+    return { revision, position, previous };
   });
 }
 

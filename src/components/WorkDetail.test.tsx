@@ -32,7 +32,7 @@ function issue(fields: Partial<Issue>): Issue {
 }
 
 function issueDetail(fields: Partial<IssueDetail>): IssueDetail {
-  return { ...issue({}), body: '', close_reason: null, closed_at: null, created_at: AT, ...fields };
+  return { ...issue({}), body: '', close_reason: null, closed_at: null, created_at: AT, events: [], ...fields };
 }
 
 const loaded = <T,>(data: T): DetailState => ({ data: data as DetailState['data'], lastSuccess: new Date(AT), failed: false });
@@ -46,7 +46,9 @@ const inOrder = (html: string, markers: string[]) => markers.map((m) => html.ind
 const rising = (positions: number[]) => positions.every((p, i) => p >= 0 && (i === 0 || p > positions[i - 1]));
 
 describe('job detail', () => {
-  const event = (id: number, type = `event-${id}`, detail = ''): JobEvent => ({ id, type, detail, actor: null, at: AT });
+  const event = (id: number, action = `event-${id}`, detail = '', actor = 'system'): JobEvent => ({
+    id, item_type: 'job', item_id: '35', action, detail, actor, at: AT,
+  });
   const run = (fields: Partial<JobDetail['runs'][number]>): JobDetail['runs'][number] => ({
     id: 1, kind: 'implement', started_at: AT, pr: null, session_url: null, input_tokens: null, output_tokens: null,
     cache_write_tokens: null, cache_read_tokens: null, cost_usd: null, ...fields,
@@ -268,7 +270,13 @@ describe('job detail', () => {
     expect(text(between(render35({ events: [] }), '<h3>Activity</h3>'))).toBe('ActivityNo events');
   });
 
-  it('colours the dots by event and puts the detail under the type', () => {
+  it('shows the actor of every event in small muted text, system included', () => {
+    const events = between(render35({ events: [event(1, 'queued'), event(2, 'note', '', 'main-session')] }), '<h3>Activity</h3>');
+    expect(events).toContain('<strong>note</strong> <span class="work-event-actor">main-session</span>');
+    expect(events).toContain('<strong>queued</strong> <span class="work-event-actor">system</span>');
+  });
+
+  it('colours the dots by event and puts the detail under the action', () => {
     const events = between(
       render35({
         state: 'running',
@@ -278,7 +286,9 @@ describe('job detail', () => {
     );
     const tones = [...events.matchAll(/work-event--(\w+)/g)].map((m) => m[1]);
     expect(tones).toEqual(['progress', 'neutral', 'failed', 'ok']);
-    expect(events).toContain('<strong>ci_failed</strong><p class="work-text work-meta">tests failed</p>');
+    expect(events).toContain(
+      '<strong>ci_failed</strong> <span class="work-event-actor">system</span><p class="work-text work-meta">tests failed</p>',
+    );
   });
 
   it('writes every number as job #n or issue #n', () => {
@@ -304,6 +314,7 @@ describe('issue detail', () => {
       job({ id: 5, state: 'released', title: 'Older', stage: 'done' }),
     ],
     projects: [STUDIO, { ...STUDIO, id: 'mao', qa: true }],
+    revisions: null,
   };
   const render15 = (fields: Partial<IssueData>) => render({ kind: 'issue', id: '15' }, loaded({ ...data, ...fields }));
   const html = render15({});
@@ -350,7 +361,7 @@ describe('issue detail', () => {
     const none = render15({ jobs: [] });
     expect(none).not.toContain('work-bar');
     expect(text(between(none, '<div class="work-card work-progress">', '<dl'))).toBe('Jobs0 of 0 releasedNo linked jobs');
-    expect(text(between(none, '<h3>Jobs</h3><span class="work-meta">0</span>'))).toBe('Jobs0No linked jobs');
+    expect(text(between(none, '<h3>Jobs</h3><span class="work-meta">0</span>', '<h3>Activity</h3>'))).toBe('Jobs0No linked jobs');
   });
 
   it('lists the properties: project chips, parent link and times', () => {
@@ -370,7 +381,7 @@ describe('issue detail', () => {
       '<div class="work-markdown"><h1>Heading</h1>\n<p><em>emphasis</em> &lt;b&gt;not bold&lt;/b&gt;\n' +
         '<a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></p></div>',
     );
-    expect(headings(render15({ issue: { ...data.issue, body: '' } }))).toEqual(['Jobs', 'Child issues', 'Jobs']);
+    expect(headings(render15({ issue: { ...data.issue, body: '' } }))).toEqual(['Jobs', 'Child issues', 'Jobs', 'Activity']);
   });
 
   it('lists child issues open first with a count, title, pill, "#n" and project', () => {
@@ -398,6 +409,59 @@ describe('issue detail', () => {
     expect(jobs).toContain('aria-label="Implement done, CI done, QA in progress, Staged not started, Released not started"');
     expect(jobs).toContain('aria-label="Implement done, CI done, Staged done, Released waiting"');
     expect(text(jobs.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
+  });
+});
+
+describe('issue activity', () => {
+  const event = (id: number, fields: Partial<JobEvent>): JobEvent => ({
+    id, item_type: 'issue', item_id: '28', action: 'created', detail: '', actor: 'main-session', at: AT, ...fields,
+  });
+  const render28 = (events: JobEvent[], revisions: IssueData['revisions'] = null) =>
+    between(
+      render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28, events }), children: [], jobs: [], projects: [STUDIO], revisions })),
+      '<h3>Activity</h3>',
+    );
+  const lines = (html: string) => [...html.matchAll(/<div><strong>(.*?)<\/strong>/g)].map((m) => text(m[1]));
+
+  it('comes after Jobs and shows the events newest first with their actor and detail', () => {
+    const html = render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28 }), children: [], jobs: [], projects: [], revisions: null }));
+    expect(rising(inOrder(html, ['<h3>Jobs</h3>', '<h3>Activity</h3>']))).toBe(true);
+    expect(text(between(html, '<h3>Activity</h3>'))).toBe('ActivityNo events');
+    const activity = render28([
+      event(1, {}),
+      event(2, { action: 'projects_changed', detail: 'studio → studio, mao' }),
+      event(3, { item_type: 'job', item_id: '57', action: 'queued', actor: 'system' }),
+    ]);
+    expect(lines(activity)).toEqual(['job #57 queued', 'projects changed', 'created']);
+    expect(activity).toContain('<span class="work-event-actor">system</span>');
+    expect(activity).toContain(
+      '<strong>projects changed</strong> <span class="work-event-actor">main-session</span><p class="work-text work-meta">studio → studio, mao</p>',
+    );
+  });
+
+  it('links a job line to the job and an edited line to its revision', () => {
+    const activity = render28([
+      event(1, { item_type: 'job', item_id: '57', action: 'staged', actor: 'system' }),
+      event(2, { action: 'edited', detail: 'revision 40' }),
+    ]);
+    expect(activity).toContain('<strong><a href="/work/jobs/57">job #57</a> staged</strong>');
+    expect(activity).toContain('<strong><a href="/work/issues/28/revisions/40">edited</a></strong>');
+    expect(activity).toMatch(/<li class="work-event work-event--ok">.*job #57/);
+  });
+
+  it('shows an edited line\'s detail as "버전 k" from the revisions, or as sent without them', () => {
+    const edited = [event(1, { action: 'edited', detail: 'revision 31' })];
+    const revisions = [{ id: 30, title: 'a', actor: 'x', at: AT }, { id: 31, title: 'b', actor: 'x', at: AT }];
+    const shown = render28(edited, revisions);
+    expect(shown).toContain('<a href="/work/issues/28/revisions/31">edited</a></strong> <span class="work-event-actor">main-session</span><p class="work-text work-meta">버전 2</p>');
+    expect(render28(edited)).toContain('<p class="work-text work-meta">revision 31</p>');
+  });
+
+  it('shows the latest 10 events, then "Show all"', () => {
+    const activity = render28(Array.from({ length: 11 }, (_, i) => event(i + 1, { item_type: 'job', item_id: String(i + 1), action: 'queued' })));
+    expect(lines(activity)).toEqual(Array.from({ length: 10 }, (_, i) => `job #${11 - i} queued`));
+    expect(activity).toContain('Show all');
+    expect(render28([event(1, {})])).not.toContain('Show all');
   });
 });
 
@@ -491,7 +555,7 @@ describe('detail states', () => {
     const lastSuccess = new Date(AT);
     const html = render(
       { kind: 'issue', id: '15' },
-      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [], projects: [] }, lastSuccess, failed: true },
+      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [], projects: [], revisions: null }, lastSuccess, failed: true },
     );
     expect(text(html)).toContain(`Couldn't refresh · ${formatTime(lastSuccess)}`);
     expect(html).toContain('<h2>An issue</h2>');

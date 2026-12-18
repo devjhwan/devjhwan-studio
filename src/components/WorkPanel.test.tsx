@@ -23,7 +23,7 @@ function issue(fields: Partial<Issue>): Issue {
   return { id: 1, title: 'An issue', project_ids: ['studio'], parent_id: null, state: 'open', updated_at: AT, ...fields };
 }
 function issueDetail(fields: Partial<IssueDetail>): IssueDetail {
-  return { ...issue({}), body: '', close_reason: null, closed_at: null, created_at: AT, ...fields };
+  return { ...issue({}), body: '', close_reason: null, closed_at: null, created_at: AT, events: [], ...fields };
 }
 const page = (contents: unknown[]) => ({ contents, total_pages: contents.length ? 1 : 0 });
 
@@ -282,7 +282,7 @@ describe('panels on detail pages', () => {
   });
 
   it('shows "Show all" for the full event list on a job page', async () => {
-    JOBS[35].events = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, type: `e${i + 1}`, detail: '', actor: null, at: AT }));
+    JOBS[35].events = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, item_type: 'job' as const, item_id: '35', action: `e${i + 1}`, detail: '', actor: 'system', at: AT }));
     try {
       await show(<WorkDetailPage kind="job" id="35" />);
       const events = () => container.querySelectorAll('.work-section:last-child li').length;

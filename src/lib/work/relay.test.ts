@@ -25,7 +25,7 @@ describe('relay', () => {
     expect(sent().url).toBe(`${MAO_URL}/${path}`);
   });
 
-  it.each(['jobs/35', 'issues/12'])('relays GET /api/work/%s to MAO', async (path) => {
+  it.each(['jobs/35', 'issues/12', 'issues/12/revisions', 'issues/12/revisions/40'])('relays GET /api/work/%s to MAO', async (path) => {
     const { call, sent } = setup(async () => Response.json({ id: 1 }, { headers: { etag: '"abc"' } }));
     const response = await call(`/api/work/${path}`);
     expect(response.status).toBe(200);
@@ -38,6 +38,10 @@ describe('relay', () => {
     '/api/work/jobs/abc', '/api/work/jobs/-1', '/api/work/jobs/1.5', '/api/work/jobs/1%20', '/api/work/jobs/1/runs',
     '/api/work/issues/x1', '/api/work/projects/studio', '/api/work/projects/studio/results', '/api/work/stats',
     '/api/work/auth/tokens',
+    '/api/work/issues/revisions', '/api/work/issues/x/revisions', '/api/work/issues/12/revisions/',
+    '/api/work/issues/12/revisions/a', '/api/work/issues/12/revisions/-1', '/api/work/issues/12/revisions/1.5',
+    '/api/work/issues/12/revisions/4/body', '/api/work/issues/12/revisions/4/5', '/api/work/issues/12/Revisions',
+    '/api/work/issues/12/history', '/api/work/jobs/35/revisions', '/api/work/jobs/35/revisions/1',
   ])(
     'answers 404 for %s without calling MAO',
     async (path) => {
@@ -87,9 +91,9 @@ describe('relay', () => {
     ]);
   });
 
-  it('passes a MAO 404 back as 404', async () => {
-    const { call, log } = setup(async () => Response.json({ error: { code: 'JOB_NOT_FOUND' } }, { status: 404 }));
-    const response = await call('/api/work/jobs/999');
+  it.each(['jobs/999', 'issues/12/revisions/999'])('passes a MAO 404 for %s back as 404', async (path) => {
+    const { call, log } = setup(async () => Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 }));
+    const response = await call(`/api/work/${path}`);
     expect(response.status).toBe(404);
     expect(log).not.toHaveBeenCalled();
   });

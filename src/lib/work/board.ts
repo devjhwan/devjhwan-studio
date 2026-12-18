@@ -1,5 +1,7 @@
 /** MAO records as /work reads them, and the lists built from them. */
 
+import { positionOf } from './diff';
+
 export interface Job {
   id: number;
   project_id: string;
@@ -283,11 +285,16 @@ export interface Run {
   cost_usd: number | null;
 }
 
+/** One line of a job's or issue's history. */
 export interface JobEvent {
   id: number;
-  type: string;
+  item_type: 'project' | 'job' | 'issue';
+  /** The job, issue or project id as text. */
+  item_id: string;
+  action: string;
   detail: string;
-  actor: string | null;
+  /** The token that made the change; "system" for the server's own changes. */
+  actor: string;
   at: string;
 }
 
@@ -309,6 +316,21 @@ export interface IssueDetail extends Issue {
   close_reason: 'done' | 'dropped' | null;
   closed_at: string | null;
   created_at: string;
+  /** The issue's own events and its jobs' milestones, oldest first. */
+  events: JobEvent[];
+}
+
+/** GET /issues/{id}/revisions: one version of an issue's title and body, without the body. */
+export interface RevisionSummary {
+  id: number;
+  title: string;
+  actor: string;
+  at: string;
+}
+
+/** GET /issues/{id}/revisions/{rev}. */
+export interface Revision extends RevisionSummary {
+  body: string;
 }
 
 /** The pull request of the job's latest implement run, if it has one. */
@@ -334,13 +356,38 @@ export type EventTone = 'failed' | 'ok' | 'progress' | 'neutral';
 /**
  * The colour of an event's dot: failures and errors red, staged and released
  * green, the newest event of a running or checking job yellow, others grey.
+ * Without `job` (an issue's events) none is yellow.
  */
-export function eventTone(event: JobEvent, newest: boolean, job: Job): EventTone {
-  const type = event.type.toLowerCase();
-  if (type.includes('fail') || type.includes('error')) return 'failed';
-  if (type.includes('staged') || type.includes('released')) return 'ok';
-  if (newest && (job.state === 'running' || job.state === 'checking')) return 'progress';
+export function eventTone(event: JobEvent, newest: boolean, job?: Job): EventTone {
+  const action = event.action.toLowerCase();
+  if (action.includes('fail') || action.includes('error')) return 'failed';
+  if (action.includes('staged') || action.includes('released')) return 'ok';
+  if (newest && (job?.state === 'running' || job?.state === 'checking')) return 'progress';
   return 'neutral';
+}
+
+/** An action in words: "parent_changed" is "parent changed". */
+export const actionText = (action: string) => action.replaceAll('_', ' ');
+
+/** How an issue's Activity writes an event: "edited" for its own, "job #57 staged" for a job's. */
+export const issueEventText = (event: JobEvent) =>
+  event.item_type === 'job' ? `job #${event.item_id} ${actionText(event.action)}` : actionText(event.action);
+
+/** The revision an issue's "edited" event points to ("revision 12"), or null for any other event. */
+export function revisionOf(event: JobEvent): number | null {
+  const match = event.item_type === 'issue' && event.action === 'edited' ? /^revision (\d+)$/.exec(event.detail) : null;
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * The detail an issue's Activity shows: "버전 k" for an "edited" event whose
+ * revision is k-th in `revisions` (oldest first), as on its revision page;
+ * otherwise, or without `revisions`, the detail as MAO sends it.
+ */
+export function issueEventDetail(event: JobEvent, revisions: { id: number }[] | null): string {
+  const revision = revisionOf(event);
+  const position = revision === null || !revisions ? null : positionOf(revisions, revision);
+  return position ? `버전 ${position.k}` : event.detail;
 }
 
 /** An issue's linked jobs counted for its progress bar; `total` leaves out cancelled jobs. */

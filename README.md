@@ -16,6 +16,7 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/work`     | Work screen              |
 | `/work/jobs`, `/work/issues` | All jobs, all issues |
 | `/work/jobs/{id}`, `/work/issues/{id}`, `/work/projects/{id}` | Job, issue and project details (Worker) |
+| `/work/issues/{id}/revisions/{rev}` | One version of an issue's title and body (Worker) |
 | `/api/work/*` | Read-only relay to MAO (Worker) |
 
 ## Work screen
@@ -41,9 +42,20 @@ it. Open cards stay open through the minute refresh until the page reloads.
 properties, criteria, the request as Markdown (collapsed), runs as cards with their total cost and an
 activity timeline), issue (title and state, a progress card with a bar of its
 linked jobs by state, properties, the body as Markdown folded past 180px,
-child issues and linked jobs with their pipelines) or project (summary, release
+child issues, linked jobs with their pipelines and an activity timeline) or project (summary, release
 waiting, active jobs, open issues and the latest released or cancelled jobs).
-They are rendered on request as a shell only; React loads the data. Clicking a
+They are rendered on request as a shell only; React loads the data.
+
+Both activity timelines show the newest 10 events first, then "Show all"; each
+line has its time, its action, who made it (`system` for MAO's own changes) and
+its detail. An issue's timeline holds its own events and its jobs' milestones,
+written "job #57 staged" and linked to the job; an "edited" line links to
+`/work/issues/{id}/revisions/{rev}` and shows "버전 k", its place in the
+issue's revision list (the detail as MAO sends it when that list can't be read). That page shows one version of the issue's
+title and body ("버전 k / total") with two tabs: 변경 사항, a line diff
+against the version before it (title first, unchanged runs folded beyond 2
+lines of context, changed words marked), and 본문, the version as Markdown.
+The first version shows only 본문. Clicking a
 job or issue row on any `/work` screen opens the same content in a panel: from
 the right with a ">" button at 768px and wider, as a popup with an X below. Its
 path ("issue #15 > job #35", "issue #12 > issue #15") and every link in it go
@@ -67,7 +79,8 @@ shows "job #n not found" (likewise for issues and projects).
 
 The relay is `src/pages/api/work/[...path].ts` (logic in
 `src/lib/work/relay.ts`). It relays `GET /api/work/jobs`, `/issues`,
-`/projects`, `/jobs/{id}` and `/issues/{id}` (digits-only ids) to the same MAO
+`/projects`, `/jobs/{id}`, `/issues/{id}`, `/issues/{id}/revisions` and
+`/issues/{id}/revisions/{rev}` (digits-only ids) to the same MAO
 paths, passing on only `If-None-Match` and the query parameters `state`,
 `page`, `size`, `project_id`, `q` (at most 200 characters), `parent_id` and
 `issue_id` (digits) and `top_level` (`true` or `false`); a value not in that

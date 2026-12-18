@@ -58,7 +58,7 @@ function fakeApi() {
       if (!record) return new Response('', { status: 404 });
       body = kind === 'jobs'
         ? { ...record, request: 'r', criteria: [], depends: [], revises: null, revised_by: [], created_at: AT, runs: [], events: [] }
-        : { ...record, body: '', close_reason: null, closed_at: null, created_at: AT };
+        : { ...record, body: '', close_reason: null, closed_at: null, created_at: AT, events: [] };
     }
     const etag = `"${JSON.stringify(body).length}"`;
     if (new Headers(init.headers).get('if-none-match') === etag) return new Response(null, { status: 304 });
