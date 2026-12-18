@@ -33,8 +33,8 @@ function useList<T>(path: 'jobs' | 'issues', query: Record<string, string>) {
 
 function ProjectFilter({ value, projects, onChange }: { value: string; projects: Project[]; onChange: (id: string) => void }) {
   return (
-    <label>
-      Project{' '}
+    <label className="work-filter">
+      <span>Project</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">All</option>
         {projects.map((project) => (
@@ -58,8 +58,14 @@ function Search({ onSearch }: { onSearch: (q: string) => void }) {
         onSearch(text);
       }}
     >
-      <input type="search" aria-label="Search" maxLength={SEARCH_MAX} value={text} onChange={(event) => setText(event.target.value)} />{' '}
-      <button type="submit" className="work-button">
+      <span className="work-search">
+        <svg className="work-search-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="5" />
+          <path d="m11 11 3.5 3.5" />
+        </svg>
+        <input type="search" aria-label="Search" maxLength={SEARCH_MAX} value={text} onChange={(event) => setText(event.target.value)} />
+      </span>
+      <button type="submit" className="work-button work-button--primary">
         Search
       </button>
     </form>
@@ -113,8 +119,8 @@ function WorkJobsView() {
     <>
       <div className="work-filters">
         <ProjectFilter value={filters.project} projects={projects} onChange={(project) => change({ project })} />
-        <label>
-          State{' '}
+        <label className="work-filter">
+          <span>State</span>
           <select value={filters.state} onChange={(event) => change({ state: event.target.value })}>
             <option value="">All</option>
             {JOB_STATES.map((value) => (
@@ -141,8 +147,8 @@ function WorkIssuesView() {
   return (
     <>
       <div className="work-filters">
-        <label>
-          State{' '}
+        <label className="work-filter">
+          <span>State</span>
           <select
             value={filters.state}
             onChange={(event) => change({ state: event.target.value as IssueFilters['state'] })}
@@ -153,7 +159,7 @@ function WorkIssuesView() {
           </select>
         </label>
         <ProjectFilter value={filters.project} projects={projects} onChange={(project) => change({ project })} />
-        <label>
+        <label className="work-filter-check">
           <input type="checkbox" checked={filters.topLevel} onChange={(event) => change({ topLevel: event.target.checked })} />{' '}
           Top-level only
         </label>

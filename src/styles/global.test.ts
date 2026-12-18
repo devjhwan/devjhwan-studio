@@ -33,6 +33,7 @@ const PAIRS: [string, string][] = [
   ['color-progress', 'color-progress-soft'],
   ['color-muted', 'color-neutral-soft'],
   ['color-accent', 'color-accent-soft'],
+  ['color-on-accent', 'color-accent'],
 ];
 
 describe('colours', () => {
@@ -66,5 +67,33 @@ describe('/work summary tiles', () => {
     expect(block).toContain('white-space: nowrap;');
     expect(block).toContain('text-overflow: ellipsis;');
     expect(block).toContain('overflow: hidden;');
+  });
+});
+
+describe('links', () => {
+  it('are text-coloured without an underline, underlined on hover and keyboard focus', () => {
+    expect(rule('a')).toContain('color: var(--color-text);');
+    expect(rule('a')).toContain('text-decoration: none;');
+    expect(css).toContain('a:where(:hover, :focus-visible) {\n  text-decoration: underline;\n}');
+  });
+});
+
+describe('/work panel', () => {
+  it('rounds every corner of the popup by 16px and leaves the side panel square', () => {
+    expect(rule('.work-panel--popup')).toContain('border-radius: var(--radius-panel);');
+    expect(css).toContain('--radius-panel: 16px;');
+    expect(rule('.work-panel--side')).not.toContain('border-radius');
+  });
+});
+
+describe('/work list filters', () => {
+  it('give selects, the search box and the Search button an 8px radius and the theme border', () => {
+    const start = css.indexOf(".work-filters select,\n.work-filters input[type='search'] {");
+    const controls = css.slice(start, css.indexOf('}', start));
+    expect(controls).toContain('border-radius: var(--radius-control);');
+    expect(controls).toContain('border: var(--line-width) solid var(--color-line);');
+    expect(rule('.work-button--primary')).toContain('border-radius: var(--radius-control);');
+    expect(rule('.work-button--primary')).toContain('background: var(--color-accent);');
+    expect(css).toContain('--radius-control: 8px;');
   });
 });

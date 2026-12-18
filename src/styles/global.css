@@ -17,8 +17,10 @@
   --color-text: #1f2328;
   --color-muted: #5b616b;
   --color-line: #dfe1e5;
-  /* Links, current nav item, focus outlines, small highlights only. */
+  /* Current menu item, primary buttons, focus outlines, small highlights only. */
   --color-accent: #1f5fbf;
+  /* Text on an accent background (primary buttons). */
+  --color-on-accent: #ffffff;
   /* Behind blue (Open) pills. */
   --color-accent-soft: #e8f0fc;
   /* "Blocked" labels, failures and error banners only. */
@@ -82,6 +84,10 @@
   /* Outlines of the /work pipeline dots and the lines between them. */
   --mark-width: 2px;
   --radius-card: 12px;
+  /* Inputs, selects and primary buttons. */
+  --radius-control: 8px;
+  /* The /work popup panel below 768px. */
+  --radius-panel: 16px;
   --radius-pill: 999px;
 
   /* The /work panel: above the page, and how long it takes to slide in or out. */
@@ -97,6 +103,7 @@
     --color-muted: #a3a9b1;
     --color-line: #2c3036;
     --color-accent: #7cb0ff;
+    --color-on-accent: #16181b;
     --color-accent-soft: #1b2a40;
     --color-warning: #ff8a80;
     --color-warning-soft: #3b1d1b;
@@ -144,8 +151,19 @@ p {
   margin: 0 0 var(--space-4);
 }
 
+/*
+ * Links are text-coloured and underlined only on hover and keyboard focus.
+ * :where() keeps that underline as weak as `a`, so labels, pills and tiles
+ * that are links keep their own look.
+ */
 a {
-  color: var(--color-accent);
+  color: var(--color-text);
+  text-decoration: none;
+  text-underline-offset: var(--space-1);
+}
+
+a:where(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -924,32 +942,92 @@ main {
 }
 
 /* /work/jobs and /work/issues: the filters above the list and the pager below it. */
+/*
+ * Below 768px the two selects share a row and the search box with its button
+ * fills the next; at 768px and wider everything sits on one row.
+ */
 .work-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
+  align-items: flex-end;
+  gap: var(--space-3);
   margin-bottom: var(--space-5);
+}
+
+/* A select with its visible label above it. */
+.work-filter {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-filter-check {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
 }
 
 .work-filters form {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex: 1 1 100%;
   gap: var(--space-2);
 }
 
 .work-filters select,
 .work-filters input[type='search'] {
-  padding: var(--space-1) var(--space-2);
+  width: 100%;
+  height: var(--size-touch);
+  padding: 0 var(--space-3);
   border: var(--line-width) solid var(--color-line);
-  background: var(--color-bg);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
   color: var(--color-text);
   font: inherit;
+  font-size: var(--font-size-body);
+}
+
+.work-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.work-filters .work-search input {
+  padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2));
+}
+
+.work-search-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: var(--space-4);
+  height: var(--space-4);
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
 .work-filters .work-button {
   margin-top: 0;
+}
+
+.work-button--primary {
+  height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border-color: var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
 }
 
 .work-pager {
@@ -984,6 +1062,7 @@ main {
 
 .work-panel--popup {
   inset: var(--space-4);
+  border-radius: var(--radius-panel);
 }
 
 .work-panel--side {
@@ -1034,10 +1113,6 @@ main {
   flex: 1;
 }
 
-.work-panel-open {
-  white-space: nowrap;
-}
-
 @media (min-width: 768px) {
   :root {
     --font-size-h1: 40px;
@@ -1054,5 +1129,22 @@ main {
 
   .work-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-filters {
+    flex-wrap: nowrap;
+  }
+
+  .work-filter {
+    flex: 0 1 auto;
+  }
+
+  .work-filter-check,
+  .work-filters form {
+    flex: 0 1 auto;
+  }
+
+  .work-filters form {
+    flex-grow: 1;
   }
 }
