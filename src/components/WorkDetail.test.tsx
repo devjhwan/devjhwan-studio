@@ -104,11 +104,11 @@ describe('job detail', () => {
 
   it('draws the pipeline large with four steps without QA, five with it, and each name under its dot', () => {
     expect(html).toContain(
-      'aria-label="Implement done, CI done, Staged done, Released in progress"',
+      'aria-label="Implement done, CI done, Staged done, Released waiting"',
     );
     expect(html).toMatch(/<span class="work-step work-step--done"><span class="work-dot" aria-hidden="true"><svg class="icon work-dot-icon" data-icon="check"[^]*?<\/svg><\/span>Implement<\/span>/);
     const withQa = render35({}, [{ ...STUDIO, qa: true }]);
-    expect(withQa).toContain('aria-label="Implement done, CI done, QA done, Staged done, Released in progress"');
+    expect(withQa).toContain('aria-label="Implement done, CI done, QA done, Staged done, Released waiting"');
   });
 
   it('shows the state label and detail in a status box tinted by state', () => {
@@ -157,9 +157,24 @@ describe('job detail', () => {
     });
 
     it.each([
+      [{ state: 'queued', stage: 'implement', detail: 'waits for job 3' }, 0, 'work-step--waiting is-current', 'Implement', 'Waiting'],
+      [{ state: 'staged', stage: 'release', detail: 'release PR #7' }, 3, 'work-step--waiting is-current', 'Released', 'Waiting'],
+      [
+        { state: 'checking', stage: 'merge', detail: 'needs a person to merge: conflict' },
+        2,
+        'work-step--needs-you is-current',
+        'Staged',
+        'Needs you',
+      ],
+    ] as const)("highlights a step that only waits or needs you as the current one for %o, holding the job's detail", (fields, at, cls, name, mark) => {
+      const html = render35(fields);
+      expect(rows(html)[at]).toEqual([cls, name, mark, `<p class="work-text work-meta">${fields.detail}</p>`]);
+      expect(steps(html).match(/is-current/g)).toHaveLength(1);
+    });
+
+    it.each([
       [{ state: 'released', stage: 'done' }, 'Done'],
       [{ state: 'cancelled', stage: 'ci' }, 'Not started'],
-      [{ state: 'queued' }, 'Not started'],
     ] as const)('without a current step for %o puts the detail under the list', (fields, last) => {
       const other = render35({ ...fields, detail: 'note' });
       expect(steps(other)).not.toContain('is-current');
@@ -381,7 +396,7 @@ describe('issue detail', () => {
     expect(jobs).not.toContain('Issue #');
     expect(jobs.match(/class="work-pipeline"/g)).toHaveLength(5);
     expect(jobs).toContain('aria-label="Implement done, CI done, QA in progress, Staged not started, Released not started"');
-    expect(jobs).toContain('aria-label="Implement done, CI done, Staged done, Released in progress"');
+    expect(jobs).toContain('aria-label="Implement done, CI done, Staged done, Released waiting"');
     expect(text(jobs.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
   });
 });

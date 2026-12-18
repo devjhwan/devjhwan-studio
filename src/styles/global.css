@@ -34,7 +34,7 @@
   /* Status: in progress. */
   --color-progress: #8f5f00;
   --color-progress-soft: #fff4d6;
-  /* The check and X inside done and failed /work marks, on --color-ok and --color-warning. */
+  /* The check, X and ! inside done, failed and needs-you /work marks, on --color-ok and --color-warning. */
   --color-on-mark: #ffffff;
   /* Behind grey pills. */
   --color-neutral-soft: #eef0f2;
@@ -106,7 +106,7 @@
   --focus-width: 2px;
   /* Outlines of the /work pipeline dots and the lines between them. */
   --mark-width: 2px;
-  /* The stroke of the check and X inside a mark, in 24-unit icon space, and one turn of an in-progress ring. */
+  /* The stroke of the check, X and ! inside a mark, in 24-unit icon space, and one turn of an in-progress ring. */
   --mark-icon-stroke: 3;
   --duration-spin: 1s;
   --radius-card: 12px;
@@ -521,7 +521,7 @@ main {
   border-radius: var(--radius-pill);
 }
 
-/* The white check or X inside a done or failed dot. */
+/* The white check, X or ! inside a done, failed or needs-you dot. */
 .work-dot-icon {
   width: 100%;
   height: 100%;
@@ -540,7 +540,13 @@ main {
   border-right-color: transparent;
 }
 
-.work-step--failed .work-dot {
+.work-step--waiting .work-dot {
+  border-style: dashed;
+  border-color: var(--color-progress);
+}
+
+.work-step--failed .work-dot,
+.work-step--needs-you .work-dot {
   border-color: var(--color-warning);
   background: var(--color-warning);
 }
@@ -668,19 +674,23 @@ main {
   color: var(--color-ok);
 }
 
-.work-step--in-progress .work-steps-mark {
+.work-step--in-progress .work-steps-mark,
+.work-step--waiting .work-steps-mark {
   color: var(--color-progress);
 }
 
-.work-step--failed .work-steps-mark {
+.work-step--failed .work-steps-mark,
+.work-step--needs-you .work-steps-mark {
   color: var(--color-warning);
 }
 
-.work-steps li.work-step--in-progress.is-current {
+.work-steps li.work-step--in-progress.is-current,
+.work-steps li.work-step--waiting.is-current {
   background: var(--color-progress-soft);
 }
 
-.work-steps li.work-step--failed.is-current {
+.work-steps li.work-step--failed.is-current,
+.work-steps li.work-step--needs-you.is-current {
   background: var(--color-warning-soft);
 }
 

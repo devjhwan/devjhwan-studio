@@ -176,7 +176,7 @@ describe('summary tiles', () => {
 
 describe('pipeline', () => {
   const marks = (fields: Partial<Job>, qa = true) => pipeline(job(fields), qa).map(({ mark }) => mark);
-  const D = 'done', P = 'in progress', F = 'failed', N = 'not started';
+  const D = 'done', P = 'in progress', F = 'failed', N = 'not started', W = 'waiting', Y = 'needs you';
 
   it('names the steps, with QA only for projects that have it', () => {
     expect(pipeline(job({}), true).map(({ name }) => name)).toEqual(['Implement', 'CI', 'QA', 'Staged', 'Released']);
@@ -184,12 +184,15 @@ describe('pipeline', () => {
   });
 
   it.each([
-    ['queued', 'implement', '', [N, N, N, N, N], [N, N, N, N]],
+    ['queued', 'implement', '', [W, N, N, N, N], [W, N, N, N]],
+    ['queued', 'implement', 'waiting for job 3', [W, N, N, N, N], [W, N, N, N]],
     ['running', 'implement', '', [P, N, N, N, N], [P, N, N, N]],
     ['checking', 'ci', '', [D, P, N, N, N], [D, P, N, N]],
     ['checking', 'qa', '', [D, D, P, N, N], null],
     ['checking', 'merge', 'merging', [D, D, D, P, N], [D, D, P, N]],
-    ['checking', 'merge', 'needs a person to merge: conflict', [D, D, D, F, N], [D, D, F, N]],
+    ['checking', 'merge', 'needs a person to merge: conflict', [D, D, D, Y, N], [D, D, Y, N]],
+    ['checking', 'qa', 'needs a person: QA unclear', [D, D, F, N, N], null],
+    ['running', 'implement', 'needs a person to merge', [P, N, N, N, N], [P, N, N, N]],
     ['failed', 'implement', '', [F, N, N, N, N], [F, N, N, N]],
     ['failed', 'ci', '', [D, F, N, N, N], [D, F, N, N]],
     ['failed', 'qa', '', [D, D, F, N, N], null],
@@ -197,7 +200,7 @@ describe('pipeline', () => {
     ['cancelled', 'implement', '', [N, N, N, N, N], [N, N, N, N]],
     ['cancelled', 'ci', '', [D, N, N, N, N], [D, N, N, N]],
     ['cancelled', 'merge', '', [D, D, D, N, N], [D, D, N, N]],
-    ['staged', 'release', '', [D, D, D, D, P], [D, D, D, P]],
+    ['staged', 'release', '', [D, D, D, D, W], [D, D, D, W]],
     ['released', 'done', '', [D, D, D, D, D], [D, D, D, D]],
   ] as const)('%s at %s (%s)', (state, stage, detail, withQa, withoutQa) => {
     expect(marks({ state, stage, detail })).toEqual(withQa);
@@ -207,6 +210,12 @@ describe('pipeline', () => {
   it('describes each step and its mark as text', () => {
     expect(pipelineText(pipeline(job({ state: 'failed', stage: 'ci' }), false))).toBe(
       'Implement done, CI failed, Staged not started, Released not started',
+    );
+    expect(pipelineText(pipeline(job({ state: 'staged', stage: 'release' }), false))).toBe(
+      'Implement done, CI done, Staged done, Released waiting',
+    );
+    expect(pipelineText(pipeline(job({ state: 'checking', stage: 'merge', detail: 'needs a person to merge' }), false))).toBe(
+      'Implement done, CI done, Staged needs you, Released not started',
     );
   });
 });

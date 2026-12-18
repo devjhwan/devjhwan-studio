@@ -116,11 +116,15 @@ describe('/work job pipeline', () => {
 
   it("colours each mark like its dot and tints the current step's row in its tone with the card radius", () => {
     expect(rule('.work-step--done .work-steps-mark')).toContain('color: var(--color-ok);');
-    expect(rule('.work-step--in-progress .work-steps-mark')).toContain('color: var(--color-progress);');
-    expect(rule('.work-step--failed .work-steps-mark')).toContain('color: var(--color-warning);');
+    expect(rule('.work-step--in-progress .work-steps-mark,\n.work-step--waiting .work-steps-mark')).toContain('color: var(--color-progress);');
+    expect(rule('.work-step--failed .work-steps-mark,\n.work-step--needs-you .work-steps-mark')).toContain('color: var(--color-warning);');
     expect(rule('.work-steps-mark')).toContain('color: var(--color-muted);');
-    expect(rule('.work-steps li.work-step--in-progress.is-current')).toContain('background: var(--color-progress-soft);');
-    expect(rule('.work-steps li.work-step--failed.is-current')).toContain('background: var(--color-warning-soft);');
+    expect(rule('.work-steps li.work-step--in-progress.is-current,\n.work-steps li.work-step--waiting.is-current')).toContain(
+      'background: var(--color-progress-soft);',
+    );
+    expect(rule('.work-steps li.work-step--failed.is-current,\n.work-steps li.work-step--needs-you.is-current')).toContain(
+      'background: var(--color-warning-soft);',
+    );
     expect(rule('.work-steps li')).toContain('border-radius: var(--radius-card);');
   });
 
@@ -138,21 +142,29 @@ describe('/work step marks', () => {
   it.each([
     ['light', light],
     ['dark', dark],
-  ])('keep the check and X visible on their marks in %s mode', (_, mode) => {
+  ])('keep the check, X and ! visible on their marks in %s mode', (_, mode) => {
     for (const [icon, background] of ICON_PAIRS) {
       expect(contrast(mode[icon], mode[background]), `${icon} on ${background}`).toBeGreaterThanOrEqual(3);
     }
     expect(light['color-on-mark']).toBe('#ffffff');
   });
 
-  it('fill done and failed dots, holding the icon in --color-on-mark, and grow the list row dot to 16px', () => {
+  it('fill done, failed and needs-you dots, holding the icon in --color-on-mark, and grow the list row dot to 16px', () => {
     expect(rule('.work-dot')).toContain('width: var(--space-4);');
     expect(rule('.work-dot')).toContain('height: var(--space-4);');
     expect(rule('.work-step--done .work-dot,\n.work-step--done::before')).toContain('background: var(--color-ok);');
-    expect(rule('.work-step--failed .work-dot')).toContain('background: var(--color-warning);');
+    expect(rule('.work-step--failed .work-dot,\n.work-step--needs-you .work-dot')).toContain('background: var(--color-warning);');
     expect(rule('.work-dot-icon')).toContain('color: var(--color-on-mark);');
     expect(rule('.work-dot-icon')).toContain('stroke-width: var(--mark-icon-stroke);');
     expect(rule('.button-chevron,\n.icon')).toContain('stroke: currentColor;');
+  });
+
+  it('draws waiting as a still, dashed ring in the progress colour without a fill', () => {
+    const waiting = rule('.work-step--waiting .work-dot');
+    expect(waiting).toContain('border-style: dashed;');
+    expect(waiting).toContain('border-color: var(--color-progress);');
+    expect(waiting).not.toContain('background');
+    expect(waiting).not.toContain('animation');
   });
 
   it('draws in progress as a gapped ring that turns once a second, linearly, and stops under reduced motion', () => {
