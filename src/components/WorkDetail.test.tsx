@@ -244,7 +244,7 @@ describe('issue detail', () => {
   const data: IssueData = {
     issue: issueDetail({
       id: 15, title: 'Work screen', project_ids: ['studio', 'mao'], parent_id: 12,
-      body: '# Heading\n\n*not emphasis* <b>not bold</b>\n[link](https://example.com)',
+      body: '# Heading\n\n*emphasis* <b>not bold</b>\n[link](https://example.com)',
     }),
     children: [
       issue({ id: 20, title: 'Closed child', state: 'closed' }),
@@ -312,12 +312,11 @@ describe('issue detail', () => {
     expect(text(props)).toContain('ParentNoneCreated');
   });
 
-  it('shows the description as plain text with its line breaks, never Markdown or HTML, and omits it when empty', () => {
+  it('renders the description as Markdown without raw HTML, and omits it when empty', () => {
     expect(html).toContain(
-      '<p class="work-text"># Heading\n\n*not emphasis* &lt;b&gt;not bold&lt;/b&gt;\n[link](https://example.com)</p>',
+      '<div class="work-markdown"><h1>Heading</h1>\n<p><em>emphasis</em> &lt;b&gt;not bold&lt;/b&gt;\n' +
+        '<a href="https://example.com" target="_blank" rel="noopener noreferrer">link</a></p></div>',
     );
-    expect(html).not.toMatch(/<(h1|em|b|strong)>/);
-    expect(html).not.toContain('href="https://example.com"');
     expect(headings(render15({ issue: { ...data.issue, body: '' } }))).toEqual(['Jobs', 'Child issues', 'Jobs']);
   });
 

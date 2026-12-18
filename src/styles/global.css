@@ -78,6 +78,9 @@
   --font-size-small: 14px;
   /* Section headings in job and issue details. */
   --font-size-section: 15px;
+  /* Headings inside an issue body (Markdown ## and ###): below the page headings. */
+  --font-size-body-h2: 18px;
+  --font-size-body-h3: 16px;
 
   --line-width: 1px;
   --focus-width: 2px;
@@ -1003,8 +1006,89 @@ main {
   mask-image: linear-gradient(to bottom, black 60%, transparent);
 }
 
-.work-fold .work-text {
+/* An issue body rendered from Markdown; links keep the site link style. */
+.work-markdown {
+  overflow-wrap: anywhere;
+}
+
+.work-markdown > :first-child {
   margin-top: 0;
+}
+
+.work-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.work-markdown :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0 0 var(--space-3);
+}
+
+.work-markdown :is(ul, ol) {
+  padding-left: var(--space-5);
+}
+
+.work-markdown li + li,
+.work-markdown li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+
+.work-markdown li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.work-detail .work-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--font-size-body-h3);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+}
+
+.work-detail .work-markdown :is(h1, h2) {
+  font-size: var(--font-size-body-h2);
+}
+
+.work-markdown code {
+  padding: 0 var(--space-1);
+  border-radius: var(--space-1);
+  background: var(--color-neutral-soft);
+  font-size: var(--font-size-small);
+}
+
+.work-markdown pre {
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-soft);
+  overflow-wrap: normal;
+}
+
+.work-markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.work-markdown blockquote {
+  padding-left: var(--space-3);
+  border-left: var(--mark-width) solid var(--color-line);
+  color: var(--color-muted);
+}
+
+.work-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.work-markdown :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+}
+
+.work-markdown hr {
+  margin: var(--space-4) 0;
+  border: 0;
+  border-top: var(--line-width) solid var(--color-line);
 }
 
 .work-section {
