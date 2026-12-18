@@ -205,6 +205,11 @@ export function JobView({ data }: { data: JobData }) {
       <p className="work-meta">
         job #{job.id} · {job.project_id}
       </p>
+      {job.summary && (
+        <p className="work-text" lang="ko">
+          {job.summary}
+        </p>
+      )}
 
       <div className="work-card work-progress">
         <Pipeline steps={pipeline(job, project?.qa ?? false)} large />
