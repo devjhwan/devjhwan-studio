@@ -1,6 +1,6 @@
-/** The site's buttons: every <button> is a Button or an IconButton. */
+/** The site's buttons: every <button> is a Button, an IconButton or a SegmentedControl tab. */
 
-import type { ButtonHTMLAttributes, Ref } from 'react';
+import type { ButtonHTMLAttributes, KeyboardEvent, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
 
 type NativeProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
@@ -43,5 +43,51 @@ export function IconButton({ icon, type = 'button', ...props }: IconButtonProps)
     <button {...props} type={type} className="icon-button">
       <Icon name={icon} className="icon-button-icon" />
     </button>
+  );
+}
+
+export interface Segment {
+  id: string;
+  label: string;
+}
+
+/**
+ * Tabs as a pill segmented control: a soft grey track with the selected tab
+ * as a card-coloured pill. The arrow keys move between tabs; each tab controls
+ * the element whose id is `${idPrefix}-${id}`.
+ */
+export function SegmentedControl({ segments, selected, onSelect, idPrefix, label }: {
+  segments: Segment[];
+  selected: string;
+  onSelect: (id: string) => void;
+  idPrefix: string;
+  label: string;
+}) {
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const index = segments.findIndex((segment) => segment.id === selected);
+    const next = segments[(index + step + segments.length) % segments.length];
+    onSelect(next.id);
+    event.currentTarget.querySelector<HTMLButtonElement>(`#${idPrefix}-tab-${next.id}`)?.focus();
+  }
+  return (
+    <div className="segmented" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      {segments.map(({ id, label }) => (
+        <button
+          key={id}
+          id={`${idPrefix}-tab-${id}`}
+          type="button"
+          role="tab"
+          className="button segmented-option"
+          aria-selected={id === selected}
+          aria-controls={`${idPrefix}-${id}`}
+          tabIndex={id === selected ? 0 : -1}
+          onClick={() => onSelect(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }

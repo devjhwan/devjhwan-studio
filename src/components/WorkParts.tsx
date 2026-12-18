@@ -213,6 +213,10 @@ export const nameOf = ({ kind, id }: PageTarget) => (kind === 'project' ? `proje
 
 export const hrefOf = ({ kind, id }: PageTarget) => `/work/${kind}s/${encodeURIComponent(id)}`;
 
+/** The address of one revision of an issue's title and body. */
+export const revisionHref = (issueId: number | string, revision: number) =>
+  `/work/issues/${encodeURIComponent(issueId)}/revisions/${revision}`;
+
 /** Links to a detail page. */
 export function DetailLink({ target, children }: { target: PageTarget; children?: ReactNode }) {
   return <a href={hrefOf(target)}>{children ?? nameOf(target)}</a>;

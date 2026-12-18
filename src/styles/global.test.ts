@@ -33,6 +33,8 @@ const PAIRS: [string, string][] = [
   ['color-progress', 'color-progress-soft'],
   ['color-muted', 'color-neutral-soft'],
   ['color-accent', 'color-accent-soft'],
+  // Added lines of a revision diff.
+  ['color-text', 'color-accent-soft'],
   ['color-on-accent', 'color-accent'],
   ['color-on-accent', 'color-accent-hover'],
   ['color-muted', 'color-button-hover'],

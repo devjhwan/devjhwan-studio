@@ -1,13 +1,16 @@
 /**
  * The /api/work relay: forwards read-only requests (three lists, one job, one
- * issue) to MAO with the Worker's read token. Nothing else of the visitor's
+ * issue and its body revisions) to MAO with the Worker's read token. Nothing else of the visitor's
  * request reaches MAO.
  */
 
 export const MAO_URL = 'https://mao-server.onrender.com';
 
-/** /api/work/jobs, /issues, /projects, and /jobs/{id} or /issues/{id} with a digits-only id. */
-const PATH = /^\/api\/work\/(?:jobs|issues|projects|(?:jobs|issues)\/\d+)$/;
+/**
+ * /api/work/jobs, /issues, /projects, /jobs/{id}, /issues/{id}, /issues/{id}/revisions and
+ * /issues/{id}/revisions/{rev}, every id digits only.
+ */
+const PATH = /^\/api\/work\/(?:jobs|issues|projects|jobs\/\d+|issues\/\d+(?:\/revisions(?:\/\d+)?)?)$/;
 const DIGITS = /^\d+$/;
 /** The query parameters passed on to the lists, each with the form its values must have; other values are dropped. */
 const PARAMS: Record<string, (value: string) => boolean> = {

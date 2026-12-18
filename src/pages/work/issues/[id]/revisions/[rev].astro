@@ -1,0 +1,14 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import WorkRevisionPage from '../../../../../components/WorkRevision';
+
+// Rendered on request; the page is only the shell and React loads the revision in the browser.
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const rev = Astro.params.rev ?? '';
+---
+
+<Layout title={`issue #${id} 본문 버전`} width="wide" heading={false}>
+  <WorkRevisionPage client:load id={id} rev={rev} />
+</Layout>
