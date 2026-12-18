@@ -26,9 +26,17 @@ request), Open issues, and Active jobs (every In progress, Queued or Blocked
 job; a linked one shows its issue). Jobs and issues are always written
 "job #n" and "issue #n", never a bare "#n".
 
+Every `/work` page has a two-row menu: the site menu made compact, then "Work"
+with the tabs Overview (`/work`), Jobs and Issues (job and issue pages mark
+their kind's tab, project pages none). The first screen's summary tiles share
+the rows of one grid (CSS subgrid), so label, number and note line up.
+
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
-(summary, links, the request, criteria, runs and events), issue (summary, body
-as plain text, child issues and linked jobs) or project (summary, release
+(title and state, a progress card with the pipeline and a status box,
+properties, criteria, the request, runs as cards with their total cost and an
+activity timeline), issue (title and state, a progress card with a bar of its
+linked jobs by state, properties, the body as plain text folded past 180px,
+child issues and linked jobs with their pipelines) or project (summary, release
 waiting, active jobs, open issues and the latest released or cancelled jobs).
 They are rendered on request as a shell only; React loads the data. Clicking a
 job or issue row on any `/work` screen opens the same content in a panel: from

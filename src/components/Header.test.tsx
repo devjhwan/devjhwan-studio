@@ -21,4 +21,38 @@ describe('Header', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toContain('<a href="/projects" aria-current="page">Projects</a>');
   });
+
+  it('keeps the plain header without Work tabs on other pages', () => {
+    for (const path of ['/', '/projects', '/blog']) {
+      const html = renderToStaticMarkup(<Header currentPath={path} />);
+      expect(html).toMatch(/^<header class="site-header"><a href="\/"/);
+      expect(html).not.toContain('work-tabs');
+    }
+  });
+});
+
+describe('Header on /work pages', () => {
+  const tabs = (html: string) => html.slice(html.indexOf('<nav aria-label="Work"'));
+
+  it.each([
+    ['/work', 'Overview'],
+    ['/work/jobs', 'Jobs'],
+    ['/work/issues', 'Issues'],
+    ['/work/jobs/35', 'Jobs'],
+    ['/work/issues/15', 'Issues'],
+    ['/work/projects/studio', null],
+  ])('on %s has the compact site menu and the Work tabs, marking %s', (path, current) => {
+    const html = renderToStaticMarkup(<Header currentPath={path} />);
+    expect(html).toMatch(/^<header class="site-header site-header--work"><div class="site-header-top"><a href="\/" class="site-name">devjhwan studio<\/a><nav aria-label="Main"/);
+    const nav = html.slice(html.indexOf('<nav aria-label="Main"'), html.indexOf('<nav aria-label="Work"'));
+    expect([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(['/', '/projects', '/blog']);
+    expect(nav).not.toContain('aria-current');
+    const work = tabs(html);
+    expect(work).toContain('<span class="work-tabs-name">Work</span>');
+    expect([...work.matchAll(/href="([^"]+)"[^>]*>([^<]+)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual([
+      '/work Overview', '/work/jobs Jobs', '/work/issues Issues',
+    ]);
+    const marked = [...work.matchAll(/aria-current="page">([^<]+)/g)].map((m) => m[1]);
+    expect(marked).toEqual(current ? [current] : []);
+  });
 });

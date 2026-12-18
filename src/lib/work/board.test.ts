@@ -2,16 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   buildColumns,
   childIssues,
+  eventTone,
   issueJobRows,
   labelOf,
   latestFinished,
   pipeline,
   pipelineText,
+  progressOf,
+  progressText,
+  runKind,
   runTokens,
   stateLabel,
+  totalCost,
   totals,
   workPr,
   type Issue,
+  type JobEvent,
   type Job,
   type JobDetail,
   type Project,
@@ -260,5 +266,48 @@ describe('job details', () => {
   it('adds up all tokens of a run, or null before they are known', () => {
     expect(runTokens(run({ input_tokens: 10, output_tokens: 5, cache_write_tokens: 100, cache_read_tokens: 1000 }))).toBe(1115);
     expect(runTokens(run({}))).toBeNull();
+  });
+
+  it('writes the run kinds Implement and QA, and any other kind as given', () => {
+    expect(['implement', 'qa', 'review'].map(runKind)).toEqual(['Implement', 'QA', 'review']);
+  });
+
+  it('adds up the known costs of all runs, or null when none is known', () => {
+    expect(totalCost([run({ cost_usd: 1.5 }), run({}), run({ cost_usd: 0.25 })])).toBe(1.75);
+    expect(totalCost([run({})])).toBeNull();
+    expect(totalCost([])).toBeNull();
+  });
+
+  it('colours events: failures and errors red, staged and released green, the newest of a running or checking job yellow', () => {
+    const event = (type: string): JobEvent => ({ id: 1, type, detail: '', actor: null, at: '2026-12-01T00:00:00Z' });
+    const running = job({ state: 'running' });
+    expect(eventTone(event('ci_failed'), true, running)).toBe('failed');
+    expect(eventTone(event('Error'), false, running)).toBe('failed');
+    expect(eventTone(event('staged'), false, running)).toBe('ok');
+    expect(eventTone(event('released'), true, job({ state: 'released' }))).toBe('ok');
+    expect(eventTone(event('started'), true, running)).toBe('progress');
+    expect(eventTone(event('started'), true, job({ state: 'checking' }))).toBe('progress');
+    expect(eventTone(event('started'), false, running)).toBe('neutral');
+    expect(eventTone(event('queued'), true, job({ state: 'queued' }))).toBe('neutral');
+  });
+});
+
+describe('issue progress', () => {
+  it('counts linked jobs by label and leaves cancelled jobs out of the total', () => {
+    const progress = progressOf([
+      job({ state: 'released' }),
+      job({ state: 'released' }),
+      job({ state: 'staged' }),
+      job({ state: 'running' }),
+      job({ state: 'checking', detail: 'needs a person: review' }),
+      job({ state: 'queued' }),
+      job({ state: 'cancelled' }),
+    ]);
+    expect(progress).toEqual({ released: 2, staged: 1, inProgress: 1, queued: 1, blocked: 1, total: 6 });
+    expect(progressText(progress)).toBe('2 released, 1 staged, 1 in progress, 1 queued, 1 blocked');
+  });
+
+  it('is all zero without jobs', () => {
+    expect(progressOf([])).toEqual({ released: 0, staged: 0, inProgress: 0, queued: 0, blocked: 0, total: 0 });
   });
 });

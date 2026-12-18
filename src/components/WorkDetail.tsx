@@ -1,18 +1,25 @@
 /** The job, issue and project details: the content of the detail pages and of the panels. */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ACTIVE_ORDER,
   childIssues,
+  eventTone,
   issueJobRows,
   issueRows,
   jobRows,
   latestFinished,
+  pipeline,
+  progressOf,
+  progressText,
   pullUrl,
   releaseRows,
+  runKind,
   runTokens,
   stateLabel,
+  totalCost,
   workPr,
+  type Job,
   type JobDetail,
 } from '../lib/work/board';
 import {
@@ -31,13 +38,17 @@ import {
   Banner,
   DetailLink,
   Empty,
+  hrefOf,
   IssueList,
+  JobCard,
   JobList,
-  Label,
   nameOf,
+  Pill,
+  Pipeline,
   ReleaseJobs,
   RowLink,
   Time,
+  TONES,
   useRefresh,
   type PageTarget,
 } from './WorkParts';
@@ -71,29 +82,15 @@ function Text({ children }: { children: string }) {
   return <p className="work-text">{children}</p>;
 }
 
-/** Links separated by commas. */
-function joined(items: ReactNode[]): ReactNode[] {
-  return items.flatMap((item, i) => (i === 0 ? [item] : [', ', item]));
-}
-
-const jobLinks = (ids: number[]) => joined(ids.map((id) => <DetailLink key={id} target={{ kind: 'job', id: String(id) }} />));
-
 function PullLink({ repo, number }: { repo: string | undefined; number: number }) {
   return repo ? <a href={pullUrl(repo, number)}>PR #{number}</a> : <>PR #{number}</>;
 }
 
-function Links({ job, repo }: { job: JobDetail; repo: string | undefined }) {
-  const pr = workPr(job);
-  const links: [string, ReactNode][] = [];
-  if (pr !== null) links.push(['Work PR', <PullLink repo={repo} number={pr} />]);
-  if (job.release_pr !== null) links.push(['Release PR', <PullLink repo={repo} number={job.release_pr} />]);
-  if (job.depends.length) links.push(['Depends on', jobLinks(job.depends)]);
-  if (job.revises !== null) links.push(['Revises', jobLinks([job.revises])]);
-  if (job.revised_by.length) links.push(['Revised by', jobLinks(job.revised_by)]);
-  if (links.length === 0) return <Empty>No links</Empty>;
+/** Label and value cells in a grid, as many columns as fit. */
+function Properties({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="work-fields">
-      {links.map(([name, value]) => (
+    <dl className="work-props">
+      {items.map(([name, value]) => (
         <div key={name}>
           <dt>{name}</dt>
           <dd>{value}</dd>
@@ -103,60 +100,35 @@ function Links({ job, repo }: { job: JobDetail; repo: string | undefined }) {
   );
 }
 
-const money = (usd: number) => `$${usd.toFixed(2)}`;
-
-export function JobView({ data }: { data: JobData }) {
-  const { job } = data;
-  const repo = data.projects.find((p) => p.id === job.project_id)?.repo;
-  const [allEvents, setAllEvents] = useState(false);
-  const events = [...job.events].reverse();
+/** A section heading with a note on its right, such as a count. */
+function SectionHead({ title, note }: { title: string; note: ReactNode }) {
   return (
-    <article className="work-detail">
-      <div className="work-row-head">
-        <h2>{job.title}</h2>
-        <Label label={stateLabel(job)} />
-      </div>
-      <p className="work-meta">
-        <DetailLink target={{ kind: 'project', id: job.project_id }}>{job.project_id}</DetailLink>
-        {job.issue_id !== null && (
-          <>
-            {' · '}
-            <DetailLink target={{ kind: 'issue', id: String(job.issue_id) }} />
-          </>
-        )}
-      </p>
-      <p className="work-meta">
-        Created <Time at={job.created_at} /> · Updated <Time at={job.updated_at} />
-      </p>
-      {job.detail && <Text>{job.detail}</Text>}
+    <div className="work-section-head">
+      <h3>{title}</h3>
+      <span className="work-meta">{note}</span>
+    </div>
+  );
+}
 
-      <Section title="Links">
-        <Links job={job} repo={repo} />
-      </Section>
+const money = (usd: number) => `$${usd.toFixed(2)}`;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const NONE = <span className="work-meta">None</span>;
 
-      <details className="work-section">
-        <summary>Request</summary>
-        <Text>{job.request}</Text>
-      </details>
-
-      <Section title="Criteria">
-        <ul>
-          {job.criteria.map((criterion, i) => (
-            <li key={i}>{criterion}</li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Runs">
-        {job.runs.length === 0 ? (
-          <Empty>No runs</Empty>
-        ) : (
-          <ul className="work-list">
-            {job.runs.map((run) => {
-              const tokens = runTokens(run);
-              return (
-                <li key={run.id}>
-                  {run.kind} · <Time at={run.started_at} />
+function Runs({ runs, repo }: { runs: JobDetail['runs']; repo: string | undefined }) {
+  const cost = totalCost(runs);
+  return (
+    <section className="work-section">
+      <SectionHead title="Runs" note={`${plural(runs.length, 'run')}${cost === null ? '' : ` · ${money(cost)}`}`} />
+      {runs.length === 0 ? (
+        <Empty>No runs</Empty>
+      ) : (
+        <ul className="work-runs">
+          {runs.map((run) => {
+            const tokens = runTokens(run);
+            return (
+              <li key={run.id} className="work-run">
+                <div className="work-run-main">
+                  <span className="work-badge">{runKind(run.kind)}</span> <Time at={run.started_at} />
                   {run.pr !== null && (
                     <>
                       {' · '}
@@ -169,48 +141,171 @@ export function JobView({ data }: { data: JobData }) {
                       <a href={run.session_url}>Session</a>
                     </>
                   )}
-                  {tokens !== null && ` · ${tokens.toLocaleString('en-US')} tokens`}
-                  {run.cost_usd !== null && ` · ${money(run.cost_usd)}`}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                </div>
+                <div className="work-run-cost">
+                  {run.cost_usd !== null && <span>{money(run.cost_usd)}</span>}
+                  {tokens !== null && <span className="work-meta">{tokens.toLocaleString('en-US')} tokens</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Activity({ job }: { job: JobDetail }) {
+  const [all, setAll] = useState(false);
+  const events = [...job.events].reverse();
+  return (
+    <section className="work-section">
+      <h3>Activity</h3>
+      {events.length === 0 ? (
+        <Empty>No events</Empty>
+      ) : (
+        <>
+          <ol className="work-timeline">
+            {(all ? events : events.slice(0, EVENT_COUNT)).map((event, i) => (
+              <li key={event.id} className={`work-event work-event--${eventTone(event, i === 0, job)}`}>
+                <span className="work-event-time">
+                  <Time at={event.at} />
+                </span>
+                <span className="work-event-dot" />
+                <div>
+                  <strong>{event.type}</strong>
+                  {event.detail && <p className="work-text work-meta">{event.detail}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {!all && events.length > EVENT_COUNT && (
+            <button type="button" className="work-button" onClick={() => setAll(true)}>
+              Show all
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function JobView({ data }: { data: JobData }) {
+  const { job } = data;
+  const project = data.projects.find((p) => p.id === job.project_id);
+  const repo = project?.repo;
+  const label = stateLabel(job);
+  const pr = workPr(job);
+  return (
+    <article className="work-detail">
+      <div className="work-row-head">
+        <h2>{job.title}</h2>
+        <Pill label={label} />
+      </div>
+      <p className="work-meta">
+        job #{job.id} · {job.project_id}
+      </p>
+
+      <div className="work-card work-progress">
+        <Pipeline steps={pipeline(job, project?.qa ?? false)} large />
+        <p className={`work-status work-status--${TONES[label]}`}>
+          <strong>{label}</strong>
+          {job.detail && <span className="work-text">{job.detail}</span>}
+        </p>
+      </div>
+
+      <Properties
+        items={[
+          ['Project', <DetailLink target={{ kind: 'project', id: job.project_id }}>{job.project_id}</DetailLink>],
+          ['Issue', job.issue_id === null ? NONE : <DetailLink target={{ kind: 'issue', id: String(job.issue_id) }} />],
+          ['Pull request', pr === null ? NONE : <PullLink repo={repo} number={pr} />],
+          ['Release PR', job.release_pr === null ? NONE : <PullLink repo={repo} number={job.release_pr} />],
+          ['Created', <Time at={job.created_at} />],
+          ['Updated', <Time at={job.updated_at} />],
+        ]}
+      />
+
+      <Section title="Criteria">
+        <ol className="work-criteria">
+          {job.criteria.map((criterion, i) => (
+            <li key={i}>{criterion}</li>
+          ))}
+        </ol>
       </Section>
 
-      <Section title="Events">
-        {events.length === 0 ? (
-          <Empty>No events</Empty>
-        ) : (
-          <>
-            <ul className="work-list">
-              {(allEvents ? events : events.slice(0, EVENT_COUNT)).map((event) => (
-                <li key={event.id}>
-                  <Time at={event.at} /> · {event.type}
-                  {event.actor && ` · ${event.actor}`}
-                  {event.detail && <Text>{event.detail}</Text>}
-                </li>
-              ))}
-            </ul>
-            {!allEvents && events.length > EVENT_COUNT && (
-              <button type="button" className="work-button" onClick={() => setAllEvents(true)}>
-                Show all
-              </button>
-            )}
-          </>
-        )}
-      </Section>
+      <details className="work-section">
+        <summary>Request</summary>
+        <Text>{job.request}</Text>
+      </details>
+
+      <Runs runs={job.runs} repo={repo} />
+      <Activity job={job} />
     </article>
+  );
+}
+
+/** How tall a description shows before "Show more"; the same as --height-fold in global.css. */
+export const FOLD_PX = 180;
+
+/** Plain text cut at FOLD_PX with a fade and "Show more" when it is taller. */
+function Description({ body }: { body: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [tall, setTall] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => setTall((ref.current?.scrollHeight ?? 0) > FOLD_PX), [body]);
+  return (
+    <Section title="Description">
+      <div className={tall && !open ? 'work-fold is-folded' : 'work-fold'}>
+        <p ref={ref} className="work-text">
+          {body}
+        </p>
+      </div>
+      {tall && (
+        <button type="button" className="work-button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </Section>
+  );
+}
+
+const SEGMENTS = [
+  ['released', 'released'],
+  ['staged', 'staged'],
+  ['inProgress', 'progress'],
+  ['queued', 'queued'],
+  ['blocked', 'blocked'],
+] as const;
+
+function JobsProgress({ jobs }: { jobs: Job[] }) {
+  const progress = progressOf(jobs);
+  return (
+    <div className="work-card work-progress">
+      <SectionHead title="Jobs" note={`${progress.released} of ${progress.total} released`} />
+      {jobs.length === 0 ? (
+        <Empty>No linked jobs</Empty>
+      ) : (
+        <>
+          <div className="work-bar" role="img" aria-label={progressText(progress)}>
+            {SEGMENTS.filter(([key]) => progress[key] > 0).map(([key, tone]) => (
+              <span key={key} className={`work-bar-part work-bar-part--${tone}`} style={{ flexGrow: progress[key] }} />
+            ))}
+          </div>
+          <p className="work-meta">{progressText(progress).replaceAll(', ', ' · ')}</p>
+        </>
+      )}
+    </div>
   );
 }
 
 export function IssueView({ data }: { data: IssueData }) {
   const { issue } = data;
+  const withQa = new Set(data.projects.filter((project) => project.qa).map((project) => project.id));
   return (
     <article className="work-detail">
       <div className="work-row-head">
         <h2>{issue.title}</h2>
-        <Label label={issue.state === 'open' ? 'Open' : 'Closed'} />
+        <Pill label={issue.state === 'open' ? 'Open' : 'Closed'} />
       </div>
       {issue.state === 'closed' && (
         <p className="work-meta">
@@ -223,42 +318,63 @@ export function IssueView({ data }: { data: IssueData }) {
           )}
         </p>
       )}
-      <p className="work-meta">
-        {joined(issue.project_ids.map((id) => <DetailLink key={id} target={{ kind: 'project', id }}>{id}</DetailLink>))}
-        {issue.parent_id !== null && (
-          <>
-            {' · ↳ '}
-            <DetailLink target={{ kind: 'issue', id: String(issue.parent_id) }} />
-          </>
-        )}
-      </p>
-      <p className="work-meta">
-        Created <Time at={issue.created_at} /> · Updated <Time at={issue.updated_at} />
-      </p>
-      {issue.body && <Text>{issue.body}</Text>}
+      <p className="work-meta">issue #{issue.id}</p>
 
-      <Section title="Child issues">
+      <JobsProgress jobs={data.jobs} />
+
+      <Properties
+        items={[
+          [
+            'Projects',
+            <span className="work-chips">
+              {issue.project_ids.map((id) => (
+                <a key={id} className="work-chip" href={hrefOf({ kind: 'project', id })}>
+                  {id}
+                </a>
+              ))}
+            </span>,
+          ],
+          ['Parent', issue.parent_id === null ? NONE : <DetailLink target={{ kind: 'issue', id: String(issue.parent_id) }} />],
+          ['Created', <Time at={issue.created_at} />],
+          ['Updated', <Time at={issue.updated_at} />],
+        ]}
+      />
+
+      {issue.body && <Description body={issue.body} />}
+
+      <section className="work-section">
+        <SectionHead title="Child issues" note={data.children.length} />
         {data.children.length === 0 ? (
           <Empty>No child issues</Empty>
         ) : (
-          <ul className="work-list">
+          <ul className="work-list work-card">
             {childIssues(data.children).map((child) => (
               <li key={child.id} className="work-row">
                 <div className="work-row-head">
-                  <RowLink target={{ kind: 'issue', id: String(child.id) }}>
-                    issue #{child.id} {child.title}
-                  </RowLink>
-                  <Label label={child.state === 'open' ? 'Open' : 'Closed'} />
+                  <span>
+                    <span className="work-meta">issue #{child.id}</span>{' '}
+                    <RowLink target={{ kind: 'issue', id: String(child.id) }}>{child.title}</RowLink>
+                  </span>
+                  <Pill label={child.state === 'open' ? 'Open' : 'Closed'} />
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </Section>
+      </section>
 
-      <Section title="Jobs">
-        <JobList rows={issueJobRows(data.jobs)} empty="No linked jobs" showIssue={false} />
-      </Section>
+      <section className="work-section">
+        <SectionHead title="Jobs" note={data.jobs.length} />
+        {data.jobs.length === 0 ? (
+          <Empty>No linked jobs</Empty>
+        ) : (
+          <ul className="work-list work-card">
+            {issueJobRows(data.jobs).map((row) => (
+              <JobCard key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} showIssue={false} />
+            ))}
+          </ul>
+        )}
+      </section>
     </article>
   );
 }

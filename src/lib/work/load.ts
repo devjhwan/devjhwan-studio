@@ -18,6 +18,8 @@ export interface IssueData {
   issue: IssueDetail;
   children: Issue[];
   jobs: Job[];
+  /** For whether each linked job's pipeline has a QA step. */
+  projects: Project[];
 }
 
 export interface ProjectData {
@@ -142,12 +144,13 @@ export function jobLoader(fetch: typeof globalThis.fetch, id: string): () => Pro
 
 export function issueLoader(fetch: typeof globalThis.fetch, id: string): () => Promise<Found<IssueData> | null> {
   return detailLoader(fetch, async ({ get, all }) => {
-    const [issue, children, jobs] = await Promise.all([
+    const [issue, children, jobs, projects] = await Promise.all([
       get<IssueDetail>(`/api/work/issues/${encodeURIComponent(id)}`),
       all<Issue>('issues', { parent_id: id }),
       all<Job>('jobs', { issue_id: id }),
+      get<Project[]>('/api/work/projects'),
     ]);
-    return { issue, children, jobs };
+    return { issue, children, jobs, projects };
   });
 }
 

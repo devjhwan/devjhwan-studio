@@ -1,7 +1,7 @@
 /** Pieces every /work view shares: times, the refresh banner, rows and the links that open panels. */
 
 import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import type { IssueRow, JobRow, ReleaseRow, StateLabel } from '../lib/work/board';
+import { pipeline, pipelineText, type IssueRow, type JobRow, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
 import { startRefresh, type WorkState } from '../lib/work/refresh';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -40,6 +40,60 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Label({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
   return <span className={label === 'Blocked' ? 'work-label work-label--blocked' : 'work-label'}>{label}</span>;
+}
+
+export type Tone = 'blocked' | 'progress' | 'ok' | 'open' | 'neutral';
+
+/** The colour of each label's pill: Blocked red, In progress yellow, Staged and Released green, Open blue, others grey. */
+export const TONES: Record<StateLabel | 'Open' | 'Closed', Tone> = {
+  Blocked: 'blocked',
+  'In progress': 'progress',
+  Queued: 'neutral',
+  Staged: 'ok',
+  Released: 'ok',
+  Cancelled: 'neutral',
+  Open: 'open',
+  Closed: 'neutral',
+};
+
+export function Pill({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
+  return <span className={`work-pill work-pill--${TONES[label]}`}>{label}</span>;
+}
+
+/**
+ * A job's steps as dots with their names; its accessible text names each
+ * step's mark. `large` draws bigger dots with each name under its dot.
+ */
+export function Pipeline({ steps, large = false }: { steps: Step[]; large?: boolean }) {
+  return (
+    <div className={large ? 'work-pipeline work-pipeline--large' : 'work-pipeline'} role="img" aria-label={pipelineText(steps)}>
+      {steps.map(({ name, mark }) => (
+        <span key={name} className={`work-step work-step--${mark.replace(' ', '-')}`}>
+          <span className="work-dot" />
+          {name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A job row with its pill, "job #n" line, a Blocked job's reason and its small pipeline. */
+export function JobCard({ row, qa, showIssue = true }: { row: JobRow; qa: boolean; showIssue?: boolean }) {
+  const { job, label, reason } = row;
+  return (
+    <li className="work-row">
+      <div className="work-row-head">
+        <RowLink target={{ kind: 'job', id: String(job.id) }}>{job.title}</RowLink>
+        <Pill label={label} />
+      </div>
+      <p className="work-meta">
+        job #{job.id}
+        {showIssue && job.issue_id !== null && ` · issue #${job.issue_id}`} · {job.project_id} · <Time at={job.updated_at} />
+      </p>
+      {reason && <p className="work-meta">{reason}</p>}
+      <Pipeline steps={pipeline(job, qa)} />
+    </li>
+  );
 }
 
 /** A job or issue a panel can show; a detail page can also show a project. */

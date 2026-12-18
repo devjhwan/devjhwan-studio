@@ -213,7 +213,7 @@ describe('panels on the first screen', () => {
     await show(<WorkBoard />);
     api.gone.add('jobs/36');
     await click(rowLink('job #36'));
-    expect(panel()!.textContent).toBe('>job #36job #36 not found');
+    expect(panel()!.textContent).toBe('>job #36Open pagejob #36 not found');
   });
 });
 
@@ -251,6 +251,49 @@ describe('panels on detail pages', () => {
       expect(container.textContent).not.toContain('Show all');
     } finally {
       JOBS[35].events = [];
+    }
+  });
+});
+
+describe('issue descriptions', () => {
+  /** jsdom lays nothing out: a description is as tall as 20px a line. */
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return (this.textContent ?? '').split('\n').length * 20;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const fold = () => $('.work-fold');
+  const button = () => [...container.querySelectorAll('button')].find((b) => /^Show (more|less)$/.test(b.textContent!));
+
+  it('cuts a description taller than 180px with "Show more", and "Show less" folds it again', async () => {
+    ISSUES[12].body = Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n');
+    try {
+      await show(<WorkDetailPage kind="issue" id="12" />);
+      expect(fold()!.className).toBe('work-fold is-folded');
+      expect(button()!.textContent).toBe('Show more');
+      expect(button()!.getAttribute('aria-expanded')).toBe('false');
+      await click(button()!);
+      expect(fold()!.className).toBe('work-fold');
+      expect(button()!.textContent).toBe('Show less');
+      expect(button()!.getAttribute('aria-expanded')).toBe('true');
+      await click(button()!);
+      expect(fold()!.className).toBe('work-fold is-folded');
+      expect(button()!.textContent).toBe('Show more');
+    } finally {
+      ISSUES[12].body = '';
+    }
+  });
+
+  it('shows a short description whole, without a button', async () => {
+    ISSUES[12].body = 'one line\ntwo lines';
+    try {
+      await show(<WorkDetailPage kind="issue" id="12" />);
+      expect(fold()!.className).toBe('work-fold');
+      expect(button()).toBeUndefined();
+    } finally {
+      ISSUES[12].body = '';
     }
   });
 });

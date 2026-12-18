@@ -1,10 +1,8 @@
-import { buildColumns, pipeline, pipelineText, totals, type JobRow, type Step } from '../lib/work/board';
+import { buildColumns, totals } from '../lib/work/board';
 import { createLoader, type WorkData } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
 import { WorkPanelHost } from './WorkPanel';
-import { Banner, Empty, IssueList, ReleaseJobs, RowLink, Time, useRefresh } from './WorkParts';
-
-const PILL_TONES: Record<string, string> = { Blocked: 'blocked', 'In progress': 'progress', Queued: 'queued' };
+import { Banner, Empty, IssueList, JobCard, ReleaseJobs, useRefresh } from './WorkParts';
 
 function Tile({ href, label, value, note, warning = false }: {
   href: string; label: string; value: number; note: string; warning?: boolean;
@@ -15,38 +13,6 @@ function Tile({ href, label, value, note, warning = false }: {
       <span className={warning ? 'work-tile-value work-tile-value--warning' : 'work-tile-value'}>{value}</span>
       <span className="work-tile-note">{note}</span>
     </a>
-  );
-}
-
-/** A job's steps as dots with their names; its accessible text names each step's mark. */
-export function Pipeline({ steps }: { steps: Step[] }) {
-  return (
-    <div className="work-pipeline" role="img" aria-label={pipelineText(steps)}>
-      {steps.map(({ name, mark }) => (
-        <span key={name} className={`work-step work-step--${mark.replace(' ', '-')}`}>
-          <span className="work-dot" />
-          {name}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function ActiveJob({ row, qa }: { row: JobRow; qa: boolean }) {
-  const { job, label, reason } = row;
-  return (
-    <li className="work-row">
-      <div className="work-row-head">
-        <RowLink target={{ kind: 'job', id: String(job.id) }}>{job.title}</RowLink>
-        <span className={`work-pill work-pill--${PILL_TONES[label]}`}>{label}</span>
-      </div>
-      <p className="work-meta">
-        job #{job.id}
-        {job.issue_id !== null && ` · issue #${job.issue_id}`} · {job.project_id} · <Time at={job.updated_at} />
-      </p>
-      {reason && <p className="work-meta">{reason}</p>}
-      <Pipeline steps={pipeline(job, qa)} />
-    </li>
   );
 }
 
@@ -76,7 +42,7 @@ export function WorkView({ state }: { state: WorkState<WorkData> }) {
         ) : (
           <ul className="work-list">
             {active.map((row) => (
-              <ActiveJob key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} />
+              <JobCard key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} />
             ))}
           </ul>
         )}
