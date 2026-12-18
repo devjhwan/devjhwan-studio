@@ -319,7 +319,7 @@ export function ReleaseJobs({ row }: { row: ReleaseRow }) {
  * is a link; without, the note may hold links of its own.
  */
 export function Tile({ href, label, value, note, warning = false }: {
-  href?: string; label: string; value: number; note: ReactNode; warning?: boolean;
+  href?: string; label: string; value: number | string; note: ReactNode; warning?: boolean;
 }) {
   const content = (
     <>

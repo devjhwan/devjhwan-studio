@@ -39,6 +39,8 @@ import {
   type ProjectData,
 } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
+import { JOBS_CHART } from '../lib/work/stats';
+import { ChartCard } from './StatsChart';
 import {
   Banner,
   DetailLink,
@@ -501,6 +503,15 @@ export function ProjectView({ data }: { data: ProjectData }) {
           </CardFold>
         </section>
       </div>
+
+      {data.stats ? (
+        <ChartCard spec={JOBS_CHART} stats={data.stats} className="work-project-stats" />
+      ) : (
+        <section className="work-card work-project-stats" aria-labelledby="project-stats">
+          <h2 id="project-stats">Jobs</h2>
+          <Empty>Couldn't load the stats</Empty>
+        </section>
+      )}
     </article>
   );
 }

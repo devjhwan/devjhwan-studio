@@ -16,6 +16,7 @@ export const workTabs: readonly Route[] = [
   { path: '/work/jobs', label: 'Jobs' },
   { path: '/work/issues', label: 'Issues' },
   { path: '/work/projects', label: 'Projects' },
+  { path: '/work/stats', label: 'Stats' },
 ];
 
 export const isWorkPath = (path: string) => path === '/work' || path.startsWith('/work/');

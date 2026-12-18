@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLoader, issueListQuery, issueLoader, jobListQuery, jobLoader, listLoader, MISSING, projectLoader, revisionLoader } from './load';
+import {
+  createLoader, issueListQuery, issueLoader, jobListQuery, jobLoader, listLoader, MISSING, projectLoader, revisionLoader, statsLoader,
+} from './load';
 
 /**
  * A fake /api/work: pages of `lists[url without page]`, `records[path]` as it
@@ -105,13 +107,20 @@ describe('detail loaders', () => {
       'jobs?state=cancelled&project_id=studio': [{ id: 4 }],
       'jobs?state=running': [{ id: 5 }],
       'jobs?state=failed': [{ id: 6 }],
-    });
+    }, { 'stats?unit=week&project_id=studio': { unit: 'week', buckets: [] } });
     expect(await projectLoader(fetch as never, 'studio')()).toEqual({
       project: projects[0], staged: [{ id: 1 }], issues: [{ id: 2 }], finished: [{ id: 3 }, { id: 4 }], active: [{ id: 5 }, { id: 6 }],
+      stats: { unit: 'week', buckets: [] },
     });
     const urls = fetch.mock.calls.map(([url]) => url);
     expect(urls).toContain('/api/work/jobs?state=released&project_id=studio&page=1&size=10');
     expect(urls).toContain('/api/work/jobs?state=cancelled&project_id=studio&page=1&size=10');
+  });
+
+  it("loads a project without its stats when they can't be read", async () => {
+    const { fetch } = fakeApi({ projects });
+    const failing = (url: string, init: RequestInit) => (url.startsWith('/api/work/stats') ? new Response('', { status: 502 }) : fetch(url, init));
+    expect(await projectLoader(failing as never, 'studio')()).toMatchObject({ project: projects[0], stats: null });
   });
 
   const revisions = [{ id: 3, title: 'a' }, { id: 7, title: 'b' }];
@@ -181,5 +190,29 @@ describe('list pages', () => {
     expect(await load()).toEqual({ items: [{ id: 9 }, { id: 3 }, { id: 5 }], totalPages: 1, projects });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/jobs?state=queued&page=1&size=20', '/api/work/projects']);
     expect(await load()).toBeNull();
+  });
+});
+
+describe('statsLoader', () => {
+  const week = { unit: 'week', buckets: [] };
+  const day = { unit: 'day', buckets: [] };
+  const projects = [{ id: 'studio' }];
+
+  it("loads the unit's stats, today's for the cost tile and the projects, for one project or all", async () => {
+    const { fetch } = fakeApi({ projects }, { 'stats?unit=week&project_id=studio': week, 'stats?unit=day&project_id=studio': day });
+    expect(await statsLoader(fetch as never, 'week', 'studio')()).toEqual({ stats: week, today: day, projects });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/work/stats?unit=week&project_id=studio', '/api/work/stats?unit=day&project_id=studio', '/api/work/projects',
+    ]);
+
+    const all = fakeApi({ projects }, { 'stats?unit=month': week, 'stats?unit=day': day });
+    await statsLoader(all.fetch as never, 'month', '')();
+    expect(all.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=month', '/api/work/stats?unit=day', '/api/work/projects']);
+  });
+
+  it('asks for the day stats once when the unit is day', async () => {
+    const { fetch } = fakeApi({ projects }, { 'stats?unit=day': day });
+    expect(await statsLoader(fetch as never, 'day', '')()).toEqual({ stats: day, today: day, projects });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=day', '/api/work/projects']);
   });
 });

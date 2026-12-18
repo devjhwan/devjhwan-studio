@@ -11,6 +11,7 @@ import {
   type RevisionSummary,
 } from './board';
 import { positionOf, type Position } from './diff';
+import { statsUrl, type Stats, type Unit } from './stats';
 
 export interface WorkData {
   jobs: Job[];
@@ -44,6 +45,8 @@ export interface ProjectData {
   issues: Issue[];
   /** The project's newest released and cancelled jobs. */
   finished: Job[];
+  /** The project's last 12 weeks, for its Jobs chart; null when they could not be read. */
+  stats: Stats | null;
 }
 
 export interface RevisionData {
@@ -195,17 +198,20 @@ export function projectLoader(fetch: typeof globalThis.fetch, id: string): () =>
       get<Page<Job>>(
         `/api/work/jobs?${new URLSearchParams({ state, project_id: id, page: '1', size: String(FINISHED_COUNT) })}`,
       );
-    const [projects, activeLists, staged, issues, released, cancelled] = await Promise.all([
+    const [projects, activeLists, staged, issues, released, cancelled, stats] = await Promise.all([
       get<Project[]>('/api/work/projects'),
       Promise.all(ACTIVE_STATES.map((state) => all<Job>('jobs', { state }))),
       all<Job>('jobs', { state: 'staged', project_id: id }),
       all<Issue>('issues', { state: 'open', project_id: id }),
       latest('released'),
       latest('cancelled'),
+      get<Stats>(statsUrl('week', id)).catch(() => null),
     ]);
     const project = projects.find((p) => p.id === id);
     if (!project) throw new NotFound(id);
-    return { project, staged, active: activeLists.flat(), issues, finished: [...released.contents, ...cancelled.contents] };
+    return {
+      project, staged, active: activeLists.flat(), issues, finished: [...released.contents, ...cancelled.contents], stats,
+    };
   });
 }
 
@@ -265,5 +271,23 @@ export function listLoader<T>(
       get<Project[]>('/api/work/projects'),
     ]);
     return { items: list.contents, totalPages: list.total_pages, projects };
+  });
+}
+
+/** The Stats screen: the stats of a unit and a project ('' for all), today's for the cost tile, and the projects. */
+export interface StatsData {
+  stats: Stats;
+  today: Stats;
+  projects: Project[];
+}
+
+export function statsLoader(fetch: typeof globalThis.fetch, unit: Unit, project: string): () => Promise<StatsData | null> {
+  return cachedLoader(fetch, async ({ get }) => {
+    const [stats, today, projects] = await Promise.all([
+      get<Stats>(statsUrl(unit, project)),
+      unit === 'day' ? null : get<Stats>(statsUrl('day', project)),
+      get<Project[]>('/api/work/projects'),
+    ]);
+    return { stats, today: today ?? stats, projects };
   });
 }

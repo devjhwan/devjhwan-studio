@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Issue, IssueDetail, Job, JobDetail, JobEvent, Project } from '../lib/work/board';
 import { MISSING, type IssueData, type JobData, type ProjectData } from '../lib/work/load';
+import type { Stats } from '../lib/work/stats';
 import { DetailView, type DetailState } from './WorkDetail';
 import { formatTime, type PageTarget } from './WorkParts';
 
@@ -479,6 +480,7 @@ describe('project detail', () => {
       ...Array.from({ length: 10 }, (_, i) => job({ id: 100 + i, state: 'released', updated_at: `2026-12-0${i % 9 + 1}T00:00:00Z` })),
       job({ id: 200, state: 'cancelled', title: 'Newest', updated_at: '2026-12-15T00:00:00Z' }),
     ],
+    stats: { unit: 'week', project_id: 'studio', buckets: [] } satisfies Stats,
   };
   const html = render({ kind: 'project', id: 'studio' }, loaded(data));
 
@@ -523,12 +525,19 @@ describe('project detail', () => {
     expect(between(html, 'id="project-active"', 'id="project-issues"').match(/class="work-row-pipeline"/g)).toHaveLength(2);
     expect(t).toContain('issue #5 Shared issue');
     expect(html).toContain('<span class="work-tag">studio</span><span class="work-tag">mao</span><span>1 in progress, 1 queued</span>');
-    const finished = html.slice(html.indexOf('id="project-finished"'));
+    const finished = between(html, 'id="project-finished"', 'work-project-stats');
     expect(finished.match(/<li/g)).toHaveLength(10);
     expect(text(finished)).toMatch(/^id="project-finished">Recently finishedjob #200 Newest/);
     expect(finished).toContain('<span class="work-pill work-pill--neutral">Cancelled</span>');
     expect(finished).toContain('<span class="work-pill work-pill--ok">Released</span>');
     expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
+  });
+
+  it('ends with the Jobs chart of the last 12 weeks, or says when the stats could not be read', () => {
+    const chart = html.slice(html.indexOf('</div><section class="work-card work-chart work-project-stats"'));
+    expect(text(chart)).toMatch(/^.*Jobs.*Last 12 weeks · Madrid time.*TableRegisteredReleased$/s);
+    const failed = render({ kind: 'project', id: 'studio' }, loaded({ ...data, stats: null }));
+    expect(failed).toMatch(/<section class="work-card work-project-stats"[^>]*><h2[^>]*>Jobs<\/h2><p class="work-empty">Couldn&#x27;t load the stats<\/p><\/section><\/article>$/);
   });
 
   it('keeps the muted empty texts of empty sections', () => {
