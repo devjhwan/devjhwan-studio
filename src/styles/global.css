@@ -1100,6 +1100,11 @@ main {
   cursor: pointer;
 }
 
+/* A job's Request: Markdown under its summary, spaced like plain text was. */
+.work-request {
+  margin-top: var(--space-3);
+}
+
 .work-detail .work-meta {
   margin-top: var(--space-2);
 }

@@ -148,6 +148,7 @@ describe('panels on the first screen', () => {
     expect(pathText()).toBe(path);
     expect(pathLinks()).toEqual(links);
     expect(panel()!.querySelector('h2')?.textContent).toBe(title);
+    expect(panel()!.querySelector('.work-detail')!.textContent).not.toContain(row); // only the path names it
     expect(container.textContent).toContain('Active jobs'); // the screen stays
   });
 
@@ -225,6 +226,15 @@ describe('panels on the first screen', () => {
 });
 
 describe('panels on detail pages', () => {
+  it.each([
+    ['job', '35', 'job #35'],
+    ['issue', '15', 'issue #15'],
+  ] as const)('shows no "%s #n" line under the title on its page', async (kind, id, name) => {
+    await show(<WorkDetailPage kind={kind} id={id} />);
+    expect($('.work-detail h2')).not.toBeNull();
+    expect($('.work-detail')!.textContent).not.toContain(name);
+  });
+
   it("opens an issue page's child issue rows in a panel", async () => {
     await show(<WorkDetailPage kind="issue" id="12" />);
     expect(await click(rowLink('issue #15'))).toBe(false);

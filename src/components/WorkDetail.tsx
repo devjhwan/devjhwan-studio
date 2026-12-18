@@ -205,9 +205,6 @@ export function JobView({ data }: { data: JobData }) {
         <h2>{job.title}</h2>
         <Pill label={label} />
       </div>
-      <p className="work-meta">
-        job #{job.id} · {job.project_id}
-      </p>
       {job.summary && (
         <p className="work-text" lang="ko">
           {job.summary}
@@ -244,7 +241,9 @@ export function JobView({ data }: { data: JobData }) {
 
       <details className="work-section">
         <summary>Request</summary>
-        <Text>{job.request}</Text>
+        <div className="work-markdown work-request">
+          <Markdown>{job.request}</Markdown>
+        </div>
       </details>
 
       <Runs runs={job.runs} repo={repo} />
@@ -327,7 +326,6 @@ export function IssueView({ data }: { data: IssueData }) {
           )}
         </p>
       )}
-      <p className="work-meta">issue #{issue.id}</p>
 
       <JobsProgress jobs={data.jobs} />
 
