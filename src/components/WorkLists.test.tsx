@@ -144,7 +144,7 @@ async function search(text: string) {
 }
 
 async function closePanel() {
-  await click($('.work-panel-close')!);
+  await click($('.work-panel-top .icon-button')!);
   await act(() => vi.advanceTimersByTimeAsync(SLIDE_MS));
 }
 
@@ -196,7 +196,9 @@ describe('/work/jobs', () => {
     expect(selects.map((select) => select.labels[0].querySelector('span')?.textContent)).toEqual(['Project', 'State']);
     const input = container.querySelector('input[type="search"]')!;
     expect(input.parentElement!.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(button('Search').className).toBe('work-button work-button--primary');
+    expect(button('Search').className).toBe('button button--primary');
+    expect(button('Search').type).toBe('submit');
+    expect(button('Previous').className).toBe('button button--secondary');
   });
 
   it('limits the search box to 200 characters', async () => {

@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MISSING, type IssueData, type JobData } from '../lib/work/load';
+import { IconButton } from './Button';
 import { DetailView, useDetail, type DetailState } from './WorkDetail';
 import { DetailLink, PanelContext, type PageTarget, type Target } from './WorkParts';
 
@@ -48,9 +49,7 @@ interface PanelViewProps {
 export function PanelView({ target, state, wide, closing, onClose, closeRef }: PanelViewProps) {
   const path = pathOf(target, state);
   const close = (
-    <button type="button" ref={closeRef} className="work-panel-close" aria-label="Close" onClick={onClose}>
-      {wide ? '>' : '×'}
-    </button>
+    <IconButton ref={closeRef} icon={wide ? 'chevron-right' : 'close'} aria-label="Close" onClick={onClose} />
   );
   return (
     <>

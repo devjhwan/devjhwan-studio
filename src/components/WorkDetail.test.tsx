@@ -243,7 +243,7 @@ describe('job detail', () => {
     const events = between(html, '<h3>Activity</h3>');
     const types = [...events.matchAll(/<strong>event-(\d+)<\/strong>/g)].map((m) => Number(m[1]));
     expect(types).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
-    expect(events).toContain('>Show all</button>');
+    expect(events).toMatch(/<button type="button" class="button button--ghost work-more">Show all<svg class="button-chevron"/);
     expect(events).toMatch(/<li class="work-event work-event--neutral"><span class="work-event-time"><time/);
   });
 

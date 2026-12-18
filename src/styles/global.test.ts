@@ -34,6 +34,10 @@ const PAIRS: [string, string][] = [
   ['color-muted', 'color-neutral-soft'],
   ['color-accent', 'color-accent-soft'],
   ['color-on-accent', 'color-accent'],
+  ['color-on-accent', 'color-accent-hover'],
+  ['color-muted', 'color-button-hover'],
+  ['color-text', 'color-button-hover'],
+  ['color-text', 'color-button-press'],
 ];
 
 describe('colours', () => {
@@ -49,7 +53,7 @@ describe('colours', () => {
 
 /** The declarations of the rule whose selector is exactly `selector` (not one of a list). */
 function rule(selector: string): string {
-  const start = css.search(new RegExp(`(?<!,)\\n${selector.replace(/[.*]/g, '\\$&')} \\{`));
+  const start = css.search(new RegExp(`(?<!,)\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{`));
   return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
 }
 
@@ -87,13 +91,11 @@ describe('/work panel', () => {
 });
 
 describe('/work list filters', () => {
-  it('give selects, the search box and the Search button an 8px radius and the theme border', () => {
+  it('give selects and the search box an 8px radius and the theme border', () => {
     const start = css.indexOf(".work-filters select,\n.work-filters input[type='search'] {");
     const controls = css.slice(start, css.indexOf('}', start));
     expect(controls).toContain('border-radius: var(--radius-control);');
     expect(controls).toContain('border: var(--line-width) solid var(--color-line);');
-    expect(rule('.work-button--primary')).toContain('border-radius: var(--radius-control);');
-    expect(rule('.work-button--primary')).toContain('background: var(--color-accent);');
     expect(css).toContain('--radius-control: 8px;');
   });
 });
@@ -170,5 +172,58 @@ describe('font sizes', () => {
     expect(css.match(/(?<!--)font-size:\s*[\d.]+px/g)).toBeNull();
     expect(css).toContain('--font-size-xsmall: 13px;');
     expect(rule('.work-step-status')).toContain('font-size: var(--font-size-xsmall);');
+  });
+});
+
+describe('buttons', () => {
+  it('are 36px tall without a border, with 14px semibold labels from variables and a 44px touch target', () => {
+    expect(css).toContain('--button-height: 36px;');
+    expect(css).toContain('--font-size-button: 14px;');
+    expect(css).toContain('--font-weight-button: 600;');
+    const base = rule('.button,\n.icon-button');
+    expect(base).toContain('height: var(--button-height);');
+    expect(base).toContain('border: 0;');
+    expect(base).toContain('font-size: var(--font-size-button);');
+    expect(base).toContain('font-weight: var(--font-weight-button);');
+    expect(css).toContain('.button::before,\n.icon-button::before {\n  content: \'\';\n  position: absolute;\n  inset: calc((var(--button-height) - var(--size-touch)) / 2);\n}');
+  });
+
+  it('round text buttons by 8px; primary is filled with the accent, secondary soft grey, ghost bare until hovered', () => {
+    expect(rule('.button')).toContain('border-radius: var(--radius-control);');
+    expect(rule('.button--primary')).toContain('background: var(--color-accent);');
+    expect(rule('.button--primary')).toContain('color: var(--color-on-accent);');
+    expect(rule('.button--secondary')).toContain('background: var(--color-neutral-soft);');
+    expect(rule('.button--ghost')).toContain('background: none;');
+    expect(rule('.button--ghost:hover:not(:disabled),\n.icon-button:hover:not(:disabled)')).toContain('background: var(--color-neutral-soft);');
+  });
+
+  it('make icon buttons borderless 36px circles with a 20px muted icon', () => {
+    expect(rule('.icon-button')).toContain('width: var(--button-height);');
+    expect(rule('.icon-button')).toContain('border-radius: 50%;');
+    expect(rule('.icon-button')).toContain('color: var(--color-muted);');
+    expect(rule('.icon-button-icon')).toContain('width: var(--button-icon);');
+    expect(css).toContain('--button-icon: 20px;');
+  });
+
+  it('turn the ghost chevron up while expanded, animating and pressing only without a reduced-motion preference', () => {
+    expect(rule(".button[aria-expanded='true'] .button-chevron")).toContain('transform: rotate(180deg);');
+    const start = css.indexOf('@media (prefers-reduced-motion: no-preference) {\n  .button:active');
+    const motion = css.slice(start, css.indexOf('\n}\n', start));
+    expect(motion).toContain('transform: scale(var(--button-press-scale));');
+    expect(motion).toContain('transition: transform var(--duration-slide) ease;');
+    expect(css.match(/scale\(/g)).toHaveLength(1);
+  });
+
+  it('fade a disabled button and give it no hover, and keep the focus outline', () => {
+    expect(rule('.button:disabled,\n.icon-button:disabled')).toContain('opacity: var(--opacity-disabled);');
+    for (const hover of css.match(/^[^\n{]*:hover[^\n{]*/gm)!.filter((s) => /button/.test(s))) expect(hover).toContain(':not(:disabled)');
+    expect(css).not.toMatch(/outline:\s*(none|0)/);
+  });
+
+  it('centre the card Show more right under its fade', () => {
+    const more = rule('.work-card-fold + .work-more');
+    expect(more).toContain('display: flex;');
+    expect(more).toContain('margin-right: auto;');
+    expect(more).toContain('margin-left: auto;');
   });
 });

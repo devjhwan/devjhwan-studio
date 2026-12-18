@@ -16,6 +16,7 @@ import {
   type ListData,
 } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
+import { Button } from './Button';
 import { WorkPanelHost } from './WorkPanel';
 import { Banner, Empty, IssueList, JobList, useRefresh } from './WorkParts';
 
@@ -65,9 +66,9 @@ function Search({ onSearch }: { onSearch: (q: string) => void }) {
         </svg>
         <input type="search" aria-label="Search" maxLength={SEARCH_MAX} value={text} onChange={(event) => setText(event.target.value)} />
       </span>
-      <button type="submit" className="work-button work-button--primary">
+      <Button type="submit" variant="primary">
         Search
-      </button>
+      </Button>
     </form>
   );
 }
@@ -75,15 +76,15 @@ function Search({ onSearch }: { onSearch: (q: string) => void }) {
 function Pager({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (page: number) => void }) {
   return (
     <nav className="work-pager" aria-label="Pages">
-      <button type="button" className="work-button" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+      <Button variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Previous
-      </button>
+      </Button>
       <span>
         {page} / {Math.max(totalPages, 1)}
       </span>
-      <button type="button" className="work-button" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
+      <Button variant="secondary" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
         Next
-      </button>
+      </Button>
     </nav>
   );
 }
