@@ -100,7 +100,11 @@ async function show(element: React.ReactElement) {
 }
 
 const $ = (selector: string) => container.querySelector<HTMLElement>(selector);
-const rows = () => [...container.querySelectorAll('.work-list > li')].map((li) => li.textContent);
+/** Each row as its parts: the link, the pill and each item of line 2, joined by " | ". */
+const rows = () =>
+  [...container.querySelectorAll('.work-list > li')].map((li) =>
+    [...li.querySelectorAll('.work-row-link, .work-pill, .work-row-meta > *')].map((part) => part.textContent).join(' | '),
+  );
 const rowLink = (label: string) =>
   [...container.querySelectorAll<HTMLAnchorElement>('.work-row-link')].find((a) => a.textContent?.startsWith(label))!;
 const button = (text: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === text)!;
@@ -145,16 +149,15 @@ async function closePanel() {
 }
 
 describe('/work/jobs', () => {
-  it('lists 20 jobs as MAO orders them, with "job #n", title, project, state label and time', async () => {
+  it('lists 20 jobs as MAO orders them, with title, state pill, "#n", project and time', async () => {
     await show(<WorkJobs />);
     expect(lastCall('jobs')).toBe('/api/work/jobs?page=1&size=20');
     expect(rows()).toHaveLength(20);
-    expect(rows()[0]).toMatch(/^job #45 Job 45Staged/);
-    expect(rows()[0]).toMatch(/studio · 2026-12-17 \d\d:\d\d$/);
-    expect(rows().slice(1, 7).map((row) => /^job #\d+ Job \d+(\D+)(?:studio|mao)/.exec(row!)?.[1])).toEqual([
+    expect(rows()[0]).toMatch(/^job #45 Job 45 \| Staged \| #45 \| studio \| 2026-12-17 \d\d:\d\d$/);
+    expect(container.querySelector('.work-pill')!.className).toBe('work-pill work-pill--ok');
+    expect(rows().slice(1, 7).map((row) => row.split(' | ')[1])).toEqual([
       'In progress', 'In progress', 'Queued', 'Cancelled', 'Blocked', 'Released',
     ]); // checking, running, queued, cancelled, failed, released
-    expect(container.textContent).not.toMatch(/(?<!(job|issue) )#\d/);
     expect(position()).toBe('1 / 3');
   });
 
@@ -246,10 +249,11 @@ describe('/work/jobs', () => {
 });
 
 describe('/work/issues', () => {
-  it('lists open issues first with "issue #n", title, project ids, state and parent', async () => {
+  it('lists open issues first with title, state pill, "#n", project tags and parent', async () => {
     await show(<WorkIssues />);
     expect(lastCall('issues')).toBe('/api/work/issues?state=open&page=1&size=20');
-    expect(rows()).toEqual(['issue #4 ChildOpenstudio · ↳ issue #2', 'issue #2 ParentOpenstudio, mao']);
+    expect(rows()).toEqual(['issue #4 Child | Open | #4 | studio | Parent #2', 'issue #2 Parent | Open | #2 | studio | mao']);
+    expect(container.querySelector('.work-pill')!.className).toBe('work-pill work-pill--open');
     expect(position()).toBe('1 / 1');
     expect(button('Next').disabled).toBe(true);
   });
@@ -258,7 +262,8 @@ describe('/work/issues', () => {
     await show(<WorkIssues />);
     await choose('State', 'closed');
     expect(lastCall('issues')).toBe('/api/work/issues?state=closed&page=1&size=20');
-    expect(rows()).toEqual(['issue #3 DoneClosedmao']);
+    expect(rows()).toEqual(['issue #3 Done | Closed | #3 | mao']);
+    expect(container.querySelector('.work-pill')!.className).toBe('work-pill work-pill--neutral');
     await choose('State', '');
     expect(lastCall('issues')).toBe('/api/work/issues?page=1&size=20');
     await choose('Project', 'studio');
@@ -266,7 +271,7 @@ describe('/work/issues', () => {
     const topLevel = [...container.querySelectorAll('label')].find((l) => l.textContent?.includes('Top-level only'))!.querySelector('input')!;
     await click(topLevel);
     expect(lastCall('issues')).toBe('/api/work/issues?top_level=true&project_id=studio&page=1&size=20');
-    expect(rows()).toEqual(['issue #2 ParentOpenstudio, mao']);
+    expect(rows()).toEqual(['issue #2 Parent | Open | #2 | studio | mao']);
     await search('par');
     expect(lastCall('issues')).toBe('/api/work/issues?top_level=true&project_id=studio&q=par&page=1&size=20');
   });
@@ -281,7 +286,7 @@ describe('/work/issues', () => {
     expect($('.work-panel-path')?.textContent).toBe('issue #2 > issue #4');
     await closePanel();
     expect(lastCall('issues')).toBe('/api/work/issues?q=i&page=1&size=20');
-    expect(rows()).toEqual(['issue #4 ChildOpenstudio · ↳ issue #2']);
+    expect(rows()).toEqual(['issue #4 Child | Open | #4 | studio | Parent #2']);
     expect(window.location.href).toBe(address);
     expect(window.history.length).toBe(history);
     expect(sessionStorage.length).toBe(0);

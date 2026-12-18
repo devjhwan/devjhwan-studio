@@ -39,6 +39,7 @@ import {
   DetailLink,
   Empty,
   hrefOf,
+  IssueItem,
   IssueList,
   JobCard,
   JobList,
@@ -46,7 +47,6 @@ import {
   Pill,
   Pipeline,
   ReleaseJobs,
-  RowLink,
   StepTimeline,
   Time,
   TONES,
@@ -357,15 +357,7 @@ export function IssueView({ data }: { data: IssueData }) {
         ) : (
           <ul className="work-list work-card">
             {childIssues(data.children).map((child) => (
-              <li key={child.id} className="work-row">
-                <div className="work-row-head">
-                  <span>
-                    <span className="work-meta">issue #{child.id}</span>{' '}
-                    <RowLink target={{ kind: 'issue', id: String(child.id) }}>{child.title}</RowLink>
-                  </span>
-                  <Pill label={child.state === 'open' ? 'Open' : 'Closed'} />
-                </div>
-              </li>
+              <IssueItem key={child.id} issue={child} summary="" showState />
             ))}
           </ul>
         )}

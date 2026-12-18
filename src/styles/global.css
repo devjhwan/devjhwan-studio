@@ -633,11 +633,16 @@ main {
   border-top: var(--line-width) solid var(--color-line);
 }
 
+/* Line 1 of a row: the title, wrapping on its own, and the pill at its right end. */
 .work-row-head {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.work-row-head .work-pill {
+  flex-shrink: 0;
 }
 
 .work-sublist,
@@ -647,14 +652,43 @@ main {
   color: var(--color-muted);
 }
 
-.work-label {
+/*
+ * Line 2 of a job or issue row: number, project tags, linked item, time and
+ * summary as separate items that wrap whole.
+ */
+.work-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
   color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-row-meta > * {
   white-space: nowrap;
 }
 
-.work-label--blocked {
-  color: var(--color-warning);
-  font-weight: 600;
+.work-row-number {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+}
+
+.work-tag {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-pill);
+}
+
+/* Text only screen readers read. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /*
@@ -668,6 +702,10 @@ main {
 .work-row-link {
   color: inherit;
   text-decoration: none;
+}
+
+.work-row-head .work-row-link {
+  font-weight: 600;
 }
 
 .work-row-link::after {
