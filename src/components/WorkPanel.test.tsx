@@ -164,7 +164,9 @@ describe('panels on the first screen', () => {
     expect(panel()!.className).toBe('work-panel work-panel--side');
     expect($('.work-panel-backdrop')).toBeNull();
     const top = panel()!.querySelector('.work-panel-top')!;
-    expect(top.firstElementChild?.textContent).toBe('>');
+    expect(top.firstElementChild?.className).toBe('icon-button');
+    expect(top.firstElementChild?.querySelector('svg')?.dataset.icon).toBe('chevron-right');
+    expect(top.firstElementChild?.getAttribute('aria-label')).toBe('Close');
     expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
     expect(top.textContent).not.toContain('Open page');
     await click(top.firstElementChild!);
@@ -180,7 +182,8 @@ describe('panels on the first screen', () => {
     expect(panel()!.className).toBe('work-panel work-panel--popup');
     expect($('.work-panel-backdrop')).not.toBeNull();
     const top = panel()!.querySelector('.work-panel-top')!;
-    expect(top.lastElementChild?.textContent).toBe('×');
+    expect(top.lastElementChild?.className).toBe('icon-button');
+    expect(top.lastElementChild?.querySelector('svg')?.dataset.icon).toBe('close');
     expect(top.lastElementChild?.getAttribute('aria-label')).toBe('Close');
     expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
     expect(top.textContent).not.toContain('Open page');
@@ -221,7 +224,7 @@ describe('panels on the first screen', () => {
     await show(<WorkBoard />);
     api.gone.add('jobs/36');
     await click(rowLink('job #36'));
-    expect(panel()!.textContent).toBe('>job #36job #36 not found');
+    expect(panel()!.textContent).toBe('job #36job #36 not found');
   });
 });
 

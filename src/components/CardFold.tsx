@@ -1,6 +1,7 @@
 /** The list area of a /work card, folded by height once it grows long. */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { Button } from './Button';
 
 /** The folded height when --height-card-fold cannot be read (it is 420px in global.css). */
 const DEFAULT_FOLD_PX = 420;
@@ -69,9 +70,9 @@ export function CardFold({ children }: { children: ReactNode }) {
         <div ref={inner}>{children}</div>
       </div>
       {tall && (
-        <button type="button" className="work-button" aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <Button variant="ghost" className="work-more" aria-expanded={open} aria-controls={id} onClick={toggle}>
           {open ? 'Show less' : 'Show more'}
-        </button>
+        </Button>
       )}
     </>
   );

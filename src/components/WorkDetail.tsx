@@ -54,6 +54,7 @@ import {
   useRefresh,
   type PageTarget,
 } from './WorkParts';
+import { Button } from './Button';
 import { CardFold } from './CardFold';
 import { Markdown } from './Markdown';
 
@@ -184,9 +185,9 @@ function Activity({ job }: { job: JobDetail }) {
             ))}
           </ol>
           {!all && events.length > EVENT_COUNT && (
-            <button type="button" className="work-button" onClick={() => setAll(true)}>
+            <Button variant="ghost" className="work-more" onClick={() => setAll(true)}>
               Show all
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -271,9 +272,9 @@ function Description({ body }: { body: string }) {
         </div>
       </div>
       {tall && (
-        <button type="button" className="work-button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Button variant="ghost" className="work-more" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Show less' : 'Show more'}
-        </button>
+        </Button>
       )}
     </Section>
   );
