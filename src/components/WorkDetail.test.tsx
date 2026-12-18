@@ -120,6 +120,49 @@ describe('job detail', () => {
     expect(other).toContain(`work-pill--${tone}">${label}</span>`);
   });
 
+  describe('phone timeline', () => {
+    const steps = (html: string) => between(html, '<div class="work-steps">', '<p class="work-status');
+    const rows = (html: string) =>
+      [...steps(html).matchAll(/<li class="([^"]+)"><span class="work-dot"><\/span><span class="work-steps-name">([^<]+)<\/span><span class="work-steps-mark">([^<]+)<\/span>(.*?)<\/li>/gs)]
+        .map(([, cls, name, mark, rest]) => [cls, name, mark, rest]);
+
+    it('lists each step in order with its dot, name and capitalised mark, after the unchanged large pipeline', () => {
+      const running = render35({ state: 'running', stage: 'ci', detail: '' }, [{ ...STUDIO, qa: true }]);
+      expect(rows(running)).toEqual([
+        ['work-step--done', 'Implement', 'Done', ''],
+        ['work-step--in-progress is-current', 'CI', 'In progress', ''],
+        ['work-step--not-started', 'QA', 'Not started', ''],
+        ['work-step--not-started', 'Staged', 'Not started', ''],
+        ['work-step--not-started', 'Released', 'Not started', ''],
+      ]);
+      expect(steps(running)).toMatch(/^<div class="work-steps"><ol><li/);
+      expect(rising(inOrder(running, ['work-pipeline--large', '<div class="work-steps">', 'work-status']))).toBe(true);
+    });
+
+    it("marks a failed current step and puts the job's detail in its row", () => {
+      const failed = render35({ state: 'failed', stage: 'ci', detail: 'tests failed\nsee CI' });
+      expect(rows(failed)[1]).toEqual([
+        'work-step--failed is-current', 'CI', 'Failed', '<p class="work-text work-meta">tests failed\nsee CI</p>',
+      ]);
+      expect(steps(failed).match(/tests failed/g)).toHaveLength(1);
+    });
+
+    it.each([
+      [{ state: 'released', stage: 'done' }, 'Done'],
+      [{ state: 'cancelled', stage: 'ci' }, 'Not started'],
+      [{ state: 'queued' }, 'Not started'],
+    ] as const)('without a current step for %o puts the detail under the list', (fields, last) => {
+      const other = render35({ ...fields, detail: 'note' });
+      expect(steps(other)).not.toContain('is-current');
+      expect(rows(other).at(-1)?.[2]).toBe(last);
+      expect(steps(other)).toMatch(/<\/ol><p class="work-text work-meta">note<\/p><\/div>$/);
+    });
+
+    it('shows no detail paragraph when the job has none', () => {
+      expect(steps(render35({ detail: '' }))).not.toContain('work-text');
+    });
+  });
+
   it('lists the properties: project, issue, pull request of the latest implement run, release PR and times', () => {
     const props = between(html, '<dl class="work-props">', '</dl>');
     expect(text(props)).toMatch(
@@ -148,7 +191,7 @@ describe('job detail', () => {
   it('heads the runs with their number and total cost, and shows each as a card', () => {
     const runs = between(html, '<h3>Runs</h3>', '<h3>Activity</h3>');
     expect(text(runs)).toMatch(/^Runs4 runs · \$1\.75/);
-    const cards = [...runs.matchAll(/<li class="work-run">(.*?)<\/li>/g)].map((m) => text(m[1]));
+    const cards = [...runs.matchAll(/<li class="work-run">(.*?)<\/li>/gs)].map((m) => text(m[1]));
     expect(cards).toHaveLength(4);
     expect(cards[0]).toMatch(/^Implement [\d-]+ [\d:]+ · PR #8 · Session\$1\.501,234 tokens$/);
     expect(cards[1]).toMatch(/^QA [\d-]+ [\d:]+\$0\.25$/);

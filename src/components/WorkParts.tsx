@@ -1,7 +1,7 @@
 /** Pieces every /work view shares: times, the refresh banner, rows and the links that open panels. */
 
 import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
+import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type Mark, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
 import { startRefresh, type WorkState } from '../lib/work/refresh';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -60,6 +60,9 @@ export function Pill({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
   return <span className={`work-pill work-pill--${TONES[label]}`}>{label}</span>;
 }
 
+/** The class that colours a step's dot and mark text, e.g. work-step--in-progress. */
+const markClass = (mark: Mark) => `work-step--${mark.replace(' ', '-')}`;
+
 /**
  * A job's steps as dots; its accessible text names each step's mark. `large`
  * draws bigger dots with each name under its dot; otherwise the dots sit on
@@ -69,11 +72,37 @@ export function Pipeline({ steps, large = false }: { steps: Step[]; large?: bool
   return (
     <div className={large ? 'work-pipeline work-pipeline--large' : 'work-pipeline'} role="img" aria-label={pipelineText(steps)}>
       {steps.map(({ name, mark }) => (
-        <span key={name} className={`work-step work-step--${mark.replace(' ', '-')}`}>
+        <span key={name} className={`work-step ${markClass(mark)}`}>
           <span className="work-dot" />
           {large && name}
         </span>
       ))}
+    </div>
+  );
+}
+
+/**
+ * The large pipeline as a vertical timeline, shown below 768px instead of the
+ * large pipeline and the status box: one row per step with its dot, name and
+ * mark. The current step (in progress or failed) is highlighted and holds the
+ * job's detail; without a current step the detail goes under the timeline.
+ */
+export function StepTimeline({ steps, detail }: { steps: Step[]; detail: string }) {
+  const current = steps.find(({ mark }) => mark === 'in progress' || mark === 'failed');
+  const detailText = detail && <p className="work-text work-meta">{detail}</p>;
+  return (
+    <div className="work-steps">
+      <ol>
+        {steps.map((step) => (
+          <li key={step.name} className={step === current ? `${markClass(step.mark)} is-current` : markClass(step.mark)}>
+            <span className="work-dot" />
+            <span className="work-steps-name">{step.name}</span>
+            <span className="work-steps-mark">{step.mark[0].toUpperCase() + step.mark.slice(1)}</span>
+            {step === current && detailText}
+          </li>
+        ))}
+      </ol>
+      {!current && detailText}
     </div>
   );
 }
