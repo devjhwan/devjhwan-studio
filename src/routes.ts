@@ -15,11 +15,12 @@ export const workTabs: readonly Route[] = [
   { path: '/work', label: 'Overview' },
   { path: '/work/jobs', label: 'Jobs' },
   { path: '/work/issues', label: 'Issues' },
+  { path: '/work/projects', label: 'Projects' },
 ];
 
 export const isWorkPath = (path: string) => path === '/work' || path.startsWith('/work/');
 
-/** The tab a /work page marks: its own, or for a job or issue page the tab of its kind; null for project pages. */
+/** The tab a /work page marks: its own, or for a job, issue or project page the tab of its kind. */
 export function currentWorkTab(path: string): string | null {
   if (path === '/work') return '/work';
   return workTabs.find((tab) => tab.path !== '/work' && (path === tab.path || path.startsWith(`${tab.path}/`)))?.path ?? null;

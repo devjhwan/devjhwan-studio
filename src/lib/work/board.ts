@@ -351,3 +351,39 @@ export function progressOf(jobs: Job[]): Progress {
 /** The counts as text, e.g. "2 released, 1 staged, 1 in progress, 0 queued, 0 blocked". */
 export const progressText = (p: Progress) =>
   `${p.released} released, ${p.staged} staged, ${p.inProgress} in progress, ${p.queued} queued, ${p.blocked} blocked`;
+
+/** A project on /work/projects with its jobs and open issues counted. */
+export interface ProjectCard {
+  project: Project;
+  staged: number;
+  blocked: number;
+  inProgress: number;
+  openIssues: number;
+}
+
+/**
+ * One card per project, counted from `jobs` (any states) and the open
+ * `issues`: more blocked first, then more staged, then more in progress, then
+ * by name.
+ */
+export function projectCards(projects: Project[], jobs: Job[], issues: Issue[]): ProjectCard[] {
+  return projects
+    .map((project) => {
+      const mine = jobs.filter((job) => job.project_id === project.id);
+      const count = (label: StateLabel) => mine.filter((job) => stateLabel(job) === label).length;
+      return {
+        project,
+        staged: count('Staged'),
+        blocked: count('Blocked'),
+        inProgress: count('In progress'),
+        openIssues: issues.filter((issue) => issue.state === 'open' && issue.project_ids.includes(project.id)).length,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.blocked - a.blocked ||
+        b.staged - a.staged ||
+        b.inProgress - a.inProgress ||
+        a.project.name.localeCompare(b.project.name),
+    );
+}

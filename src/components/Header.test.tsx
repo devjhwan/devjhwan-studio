@@ -40,7 +40,8 @@ describe('Header on /work pages', () => {
     ['/work/issues', 'Issues'],
     ['/work/jobs/35', 'Jobs'],
     ['/work/issues/15', 'Issues'],
-    ['/work/projects/studio', null],
+    ['/work/projects', 'Projects'],
+    ['/work/projects/studio', 'Projects'],
   ])('on %s has the compact site menu and the Work tabs, marking %s', (path, current) => {
     const html = renderToStaticMarkup(<Header currentPath={path} />);
     expect(html).toMatch(/^<header class="site-header site-header--work"><div class="site-header-top"><a href="\/" class="site-name">devjhwan studio<\/a><nav aria-label="Main"/);
@@ -50,9 +51,9 @@ describe('Header on /work pages', () => {
     const work = tabs(html);
     expect(work).toContain('<span class="work-tabs-name">Work</span>');
     expect([...work.matchAll(/href="([^"]+)"[^>]*>([^<]+)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual([
-      '/work Overview', '/work/jobs Jobs', '/work/issues Issues',
+      '/work Overview', '/work/jobs Jobs', '/work/issues Issues', '/work/projects Projects',
     ]);
     const marked = [...work.matchAll(/aria-current="page">([^<]+)/g)].map((m) => m[1]);
-    expect(marked).toEqual(current ? [current] : []);
+    expect(marked).toEqual([current]);
   });
 });

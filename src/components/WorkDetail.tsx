@@ -48,6 +48,7 @@ import {
   Pipeline,
   ReleaseJobs,
   StepTimeline,
+  Tile,
   Time,
   TONES,
   useRefresh,
@@ -378,6 +379,10 @@ export function IssueView({ data }: { data: IssueData }) {
   );
 }
 
+/**
+ * A project page: its name as the page heading, repository and description,
+ * the summary tiles counted for the project, and its sections in cards.
+ */
 export function ProjectView({ data }: { data: ProjectData }) {
   const { project } = data;
   const release = releaseRows(data.staged, [project])[0];
@@ -385,36 +390,69 @@ export function ProjectView({ data }: { data: ProjectData }) {
     data.active.filter((job) => job.project_id === project.id),
     ACTIVE_ORDER,
   );
+  const count = (label: string) => active.filter((row) => row.label === label).length;
   return (
-    <article className="work-detail">
-      <h2>{project.name}</h2>
+    <article className="work-project-page">
+      <h1>{project.name}</h1>
       <p className="work-meta">
         <a href={`https://github.com/${project.repo}`}>{project.repo}</a>
       </p>
       {project.description && <Text>{project.description}</Text>}
 
-      <Section title="Release waiting">
-        {release ? (
-          <>
-            {release.pr && <a href={release.pr.url}>Release PR #{release.pr.number}</a>}
-            <ReleaseJobs row={release} />
-          </>
-        ) : (
-          <Empty>Nothing to release</Empty>
-        )}
-      </Section>
+      <div className="work-tiles">
+        <Tile
+          label="Ready to merge"
+          value={data.staged.length}
+          note={
+            release?.pr ? (
+              <a href={release.pr.url}>release PR #{release.pr.number}</a>
+            ) : release ? (
+              'No release PR yet'
+            ) : (
+              'Nothing to release'
+            )
+          }
+        />
+        <Tile href="#project-active" label="Blocked" value={count('Blocked')} note="needs you" warning />
+        <Tile href="#project-active" label="In progress" value={count('In progress')} note={`${count('Queued')} queued`} />
+      </div>
 
-      <Section title="Active jobs">
-        <JobList rows={active} empty="No active jobs" />
-      </Section>
+      <div className="work-project-sections">
+        <section className="work-card work-project-release" aria-labelledby="project-release">
+          <h2 id="project-release">Release waiting</h2>
+          {release ? (
+            <>
+              {release.pr && <a href={release.pr.url}>Release PR #{release.pr.number}</a>}
+              <ReleaseJobs row={release} />
+            </>
+          ) : (
+            <Empty>Nothing to release</Empty>
+          )}
+        </section>
 
-      <Section title="Open issues">
-        <IssueList rows={issueRows(data.issues, data.active)} empty="No open issues" />
-      </Section>
+        <section className="work-card work-project-active" aria-labelledby="project-active">
+          <h2 id="project-active">Active jobs</h2>
+          {active.length === 0 ? (
+            <Empty>No active jobs</Empty>
+          ) : (
+            <ul className="work-list">
+              {active.map((row) => (
+                <JobCard key={row.job.id} row={row} qa={project.qa} />
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <Section title="Released or cancelled">
-        <JobList rows={latestFinished(data.finished, FINISHED_COUNT)} empty="No released or cancelled jobs" />
-      </Section>
+        <section className="work-card work-project-issues" aria-labelledby="project-issues">
+          <h2 id="project-issues">Open issues</h2>
+          <IssueList rows={issueRows(data.issues, data.active)} empty="No open issues" />
+        </section>
+
+        <section className="work-card work-project-finished" aria-labelledby="project-finished">
+          <h2 id="project-finished">Recently finished</h2>
+          <JobList rows={latestFinished(data.finished, FINISHED_COUNT)} empty="No finished jobs" />
+        </section>
+      </div>
     </article>
   );
 }

@@ -402,11 +402,11 @@ describe('project detail', () => {
   };
   const html = render({ kind: 'project', id: 'studio' }, loaded(data));
 
-  it('shows the name, repository link and description, and nothing else of the project', () => {
-    expect(html).toContain('<h2>Studio site</h2>');
-    expect(html).toContain('<a href="https://github.com/devjhwan/devjhwan-studio">devjhwan/devjhwan-studio</a>');
-    expect(html).toContain('<p class="work-text">The site\nand /work</p>');
-    expect(headings(html)).toEqual(['Release waiting', 'Active jobs', 'Open issues', 'Released or cancelled']);
+  it('shows the name once as the heading, then the repository link and description, and nothing else of the project', () => {
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).toMatch(/^<article class="work-project-page"><h1>Studio site<\/h1><p class="work-meta"><a href="https:\/\/github.com\/devjhwan\/devjhwan-studio">devjhwan\/devjhwan-studio<\/a><\/p><p class="work-text">The site\nand \/work<\/p><div class="work-tiles">/);
+    expect(text(html)).not.toContain('project studio');
+    for (const hidden of ['branch', 'check', 'QA', 'Created', 'routine']) expect(text(html)).not.toContain(hidden);
   });
 
   it('hides an empty description', () => {
@@ -414,23 +414,51 @@ describe('project detail', () => {
     expect(empty).not.toContain('work-text');
   });
 
-  it("shows the release PR and its staged jobs, the project's active jobs and open issues, and the newest 10 finished jobs", () => {
+  it("counts the tiles for the project only: staged jobs with the release PR link, blocked, in progress with queued", () => {
+    const tiles = between(html, '<div class="work-tiles">', '<div class="work-project-sections">');
+    expect(text(tiles)).toBe('Ready to merge1release PR #40Blocked1needs youIn progress01 queued');
+    expect(tiles).toContain('<div class="work-tile"><span class="work-tile-label">Ready to merge</span><span class="work-tile-value">1</span><span class="work-tile-note"><a href="https://github.com/devjhwan/devjhwan-studio/pull/40">release PR #40</a></span></div>');
+    expect(tiles).toContain('<span class="work-tile-value work-tile-value--warning">1</span>');
+    const none = render({ kind: 'project', id: 'studio' }, loaded({ ...data, staged: [] }));
+    expect(text(between(none, '<div class="work-tiles">', '<div class="work-project-sections">'))).toMatch(/^Ready to merge0Nothing to release/);
+  });
+
+  it('puts the sections in cards in the order Release waiting, Active jobs, Open issues, Recently finished, with their layout classes', () => {
+    const cards = [...html.matchAll(/<section class="work-card ([\w-]+)"[^>]*><h2[^>]*>([^<]+)<\/h2>/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(cards).toEqual([
+      'work-project-release Release waiting',
+      'work-project-active Active jobs',
+      'work-project-issues Open issues',
+      'work-project-finished Recently finished',
+    ]);
+    expect(html).toContain('<div class="work-project-sections"><section class="work-card work-project-release"');
+  });
+
+  it("shows the release PR and its staged jobs, the project's active jobs with pipelines and its open issues, and the newest 10 finished jobs", () => {
     const t = text(html);
-    expect(html).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/40"');
+    expect(between(html, 'id="project-release"', 'id="project-active"')).toContain('<a href="https://github.com/devjhwan/devjhwan-studio/pull/40">Release PR #40</a>');
     expect(t).toContain('job #30 Staged one');
     expect(t.indexOf('job #32 Stuck')).toBeLessThan(t.indexOf('job #31 Mine'));
     expect(t).not.toContain('Elsewhere');
+    expect(between(html, 'id="project-active"', 'id="project-issues"').match(/class="work-row-pipeline"/g)).toHaveLength(2);
     expect(t).toContain('issue #5 Shared issue');
     expect(html).toContain('<span class="work-tag">studio</span><span class="work-tag">mao</span><span>1 in progress, 1 queued</span>');
-    expect(html).toMatch(/Mine<\/a><span class="work-pill work-pill--neutral">Queued<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#31<\/span><span class="work-tag">studio<\/span><span>Issue #5<\/span><time /);
-    const finished = /<h3>Released or cancelled<\/h3>(.*?)<\/section>/.exec(html)?.[1] ?? '';
+    const finished = html.slice(html.indexOf('id="project-finished"'));
     expect(finished.match(/<li/g)).toHaveLength(10);
-    expect(text(finished).startsWith('job #200 Newest')).toBe(true);
+    expect(text(finished)).toMatch(/^id="project-finished">Recently finishedjob #200 Newest/);
+    expect(finished).toContain('<span class="work-pill work-pill--neutral">Cancelled</span>');
+    expect(finished).toContain('<span class="work-pill work-pill--ok">Released</span>');
     expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
   });
 
-  it('says "Nothing to release" without staged jobs', () => {
-    expect(text(render({ kind: 'project', id: 'studio' }, loaded({ ...data, staged: [] })))).toContain('Nothing to release');
+  it('keeps the muted empty texts of empty sections', () => {
+    const empty = render({ kind: 'project', id: 'studio' }, loaded({ ...data, staged: [], active: [], issues: [], finished: [] }));
+    expect(empty.match(/<p class="work-empty">[^<]+<\/p>/g)).toEqual([
+      '<p class="work-empty">Nothing to release</p>',
+      '<p class="work-empty">No active jobs</p>',
+      '<p class="work-empty">No open issues</p>',
+      '<p class="work-empty">No finished jobs</p>',
+    ]);
   });
 });
 

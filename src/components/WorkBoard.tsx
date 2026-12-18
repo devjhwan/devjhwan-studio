@@ -2,19 +2,7 @@ import { buildColumns, totals } from '../lib/work/board';
 import { createLoader, type WorkData } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
 import { WorkPanelHost } from './WorkPanel';
-import { Banner, Empty, IssueList, JobCard, ReleaseJobs, useRefresh } from './WorkParts';
-
-function Tile({ href, label, value, note, warning = false }: {
-  href: string; label: string; value: number; note: string; warning?: boolean;
-}) {
-  return (
-    <a className="work-tile" href={href}>
-      <span className="work-tile-label">{label}</span>
-      <span className={warning ? 'work-tile-value work-tile-value--warning' : 'work-tile-value'}>{value}</span>
-      <span className="work-tile-note">{note}</span>
-    </a>
-  );
-}
+import { Banner, Empty, IssueList, JobCard, ReleaseJobs, Tile, useRefresh } from './WorkParts';
 
 /** The /work screen for one state of the lists. */
 export function WorkView({ state }: { state: WorkState<WorkData> }) {
