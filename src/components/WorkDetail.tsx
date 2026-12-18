@@ -5,6 +5,7 @@ import {
   ACTIVE_ORDER,
   childIssues,
   eventTone,
+  issueEventDetail,
   issueEventText,
   issueJobRows,
   issueRows,
@@ -169,10 +170,11 @@ function Runs({ runs, repo }: { runs: JobDetail['runs']; repo: string | undefine
  * Events as a timeline, newest first: the latest EVENT_COUNT, then "Show all".
  * Each line has its time, a dot in its tone, its heading and actor, and its detail.
  */
-function Activity({ events, tone, head }: {
+function Activity({ events, tone, head, detail = (event) => event.detail }: {
   events: JobEvent[];
   tone: (event: JobEvent, newest: boolean) => EventTone;
   head: (event: JobEvent) => ReactNode;
+  detail?: (event: JobEvent) => string;
 }) {
   const [all, setAll] = useState(false);
   const newestFirst = [...events].reverse();
@@ -192,7 +194,7 @@ function Activity({ events, tone, head }: {
                 <span className="work-event-dot" />
                 <div>
                   <strong>{head(event)}</strong> <span className="work-event-actor">{event.actor}</span>
-                  {event.detail && <p className="work-text work-meta">{event.detail}</p>}
+                  {detail(event) && <p className="work-text work-meta">{detail(event)}</p>}
                 </div>
               </li>
             ))}
@@ -411,6 +413,7 @@ export function IssueView({ data }: { data: IssueData }) {
         events={issue.events}
         tone={eventTone}
         head={(event) => <IssueEventHead event={event} issueId={issue.id} />}
+        detail={(event) => issueEventDetail(event, data.revisions)}
       />
     </article>
   );

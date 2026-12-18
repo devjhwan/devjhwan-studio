@@ -81,14 +81,19 @@ describe('detail loaders', () => {
     expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/work/jobs/35');
   });
 
-  it('loads an issue, its child issues by parent_id, its jobs by issue_id and the projects', async () => {
+  it('loads an issue, its child issues by parent_id, its jobs by issue_id, the projects and its revisions', async () => {
     const { fetch } = fakeApi(
       { projects, 'issues?parent_id=12': [{ id: 15 }], 'jobs?issue_id=12': [{ id: 35 }] },
-      { 'issues/12': { id: 12 } },
+      { 'issues/12': { id: 12 }, 'issues/12/revisions': [{ id: 31 }] },
     );
     expect(await issueLoader(fetch as never, '12')()).toEqual({
-      issue: { id: 12 }, children: [{ id: 15 }], jobs: [{ id: 35 }], projects,
+      issue: { id: 12 }, children: [{ id: 15 }], jobs: [{ id: 35 }], projects, revisions: [{ id: 31 }],
     });
+  });
+
+  it('loads an issue with null revisions when its revisions cannot be read', async () => {
+    const { fetch } = fakeApi({ projects }, { 'issues/12': { id: 12 } });
+    expect(await issueLoader(fetch as never, '12')()).toMatchObject({ issue: { id: 12 }, revisions: null });
   });
 
   it("loads a project's staged jobs, open issues and newest 10 released and cancelled jobs, and every active job", async () => {
