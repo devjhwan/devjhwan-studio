@@ -1,6 +1,7 @@
 import { buildColumns, totals } from '../lib/work/board';
 import { createLoader, type WorkData } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
+import { CardFold } from './CardFold';
 import { WorkPanelHost } from './WorkPanel';
 import { Banner, Empty, IssueList, JobCard, ReleaseJobs, Tile, useRefresh } from './WorkParts';
 
@@ -25,40 +26,46 @@ export function WorkView({ state }: { state: WorkState<WorkData> }) {
 
       <section className="work-card" aria-labelledby="work-active">
         <h2 id="work-active">Active jobs</h2>
-        {active.length === 0 ? (
-          <Empty>No active jobs</Empty>
-        ) : (
-          <ul className="work-list">
-            {active.map((row) => (
-              <JobCard key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} />
-            ))}
-          </ul>
-        )}
+        <CardFold>
+          {active.length === 0 ? (
+            <Empty>No active jobs</Empty>
+          ) : (
+            <ul className="work-list">
+              {active.map((row) => (
+                <JobCard key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} />
+              ))}
+            </ul>
+          )}
+        </CardFold>
       </section>
 
       <div className="work-columns">
         <section className="work-card" aria-labelledby="work-releases">
           <h2 id="work-releases">Release PRs</h2>
-          {releases.length === 0 ? (
-            <Empty>Nothing to release</Empty>
-          ) : (
-            <ul className="work-list">
-              {releases.map((row) => (
-                <li key={row.project}>
-                  <div className="work-row-head">
-                    <span>{row.project}</span>
-                    {row.pr && <a href={row.pr.url}>Release PR #{row.pr.number}</a>}
-                  </div>
-                  <ReleaseJobs row={row} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <CardFold>
+            {releases.length === 0 ? (
+              <Empty>Nothing to release</Empty>
+            ) : (
+              <ul className="work-list">
+                {releases.map((row) => (
+                  <li key={row.project}>
+                    <div className="work-row-head">
+                      <span>{row.project}</span>
+                      {row.pr && <a href={row.pr.url}>Release PR #{row.pr.number}</a>}
+                    </div>
+                    <ReleaseJobs row={row} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardFold>
         </section>
 
         <section className="work-card" aria-labelledby="work-issues">
           <h2 id="work-issues">Open issues</h2>
-          <IssueList rows={issues} empty="No open issues" />
+          <CardFold>
+            <IssueList rows={issues} empty="No open issues" />
+          </CardFold>
         </section>
       </div>
     </>

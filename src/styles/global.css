@@ -60,6 +60,9 @@
   --width-prop: 200px;
   /* How tall an issue description shows before "Show more"; FOLD_PX in WorkDetail.tsx. */
   --height-fold: 180px;
+  /* How tall a long /work card list shows before "Show more" (CardFold.tsx), and its fade at the cut. */
+  --height-card-fold: 420px;
+  --height-card-fade: 64px;
   /* The smallest height of buttons and tabs. */
   --size-touch: 44px;
 
@@ -76,6 +79,8 @@
   --line-height-heading: 1.25;
 
   --font-size-small: 14px;
+  /* The current step at the end of a list row's pipeline. */
+  --font-size-xsmall: 13px;
   /* Section headings in job and issue details. */
   --font-size-section: 15px;
   /* Headings inside an issue body (Markdown ## and ###): below the page headings. */
@@ -508,7 +513,7 @@ main {
 .work-step-status {
   flex: none;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--font-size-xsmall);
   white-space: nowrap;
 }
 
@@ -1056,6 +1061,37 @@ main {
   max-height: var(--height-fold);
   overflow: hidden;
   mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+/*
+ * A long /work card list: cut at --height-card-fold, fading into the card
+ * colour, until "Show more". The fade lets clicks through to the rows.
+ */
+.work-card-fold.is-tall {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: var(--focus-width);
+}
+
+.work-card-fold.is-folded {
+  max-height: var(--height-card-fold);
+}
+
+.work-card-fold.is-folded::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--height-card-fade);
+  background: linear-gradient(to bottom, transparent, var(--color-card));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-card-fold.is-tall {
+    transition: max-height var(--duration-slide) ease;
+  }
 }
 
 /* An issue body rendered from Markdown; links keep the site link style. */

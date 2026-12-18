@@ -31,6 +31,11 @@ with the tabs Overview (`/work`), Jobs and Issues (job and issue pages mark
 their kind's tab, project pages none). The first screen's summary tiles share
 the rows of one grid (CSS subgrid), so label, number and note line up.
 
+A card list on the Overview or a project page taller than 1.25 × 420px
+(`--height-card-fold`) is cut at 420px with a fade into the card and a
+"Show more" / "Show less" button; keyboard focus on a row below the cut opens
+it. Open cards stay open through the minute refresh until the page reloads.
+
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,
 properties, criteria, the request as Markdown (collapsed), runs as cards with their total cost and an
