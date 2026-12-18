@@ -8,6 +8,7 @@ import {
   latestFinished,
   pipeline,
   pipelineText,
+  stepStatus,
   progressOf,
   progressText,
   runKind,
@@ -206,6 +207,25 @@ describe('pipeline', () => {
     expect(pipelineText(pipeline(job({ state: 'failed', stage: 'ci' }), false))).toBe(
       'Implement done, CI failed, Staged not started, Released not started',
     );
+  });
+});
+
+describe('stepStatus', () => {
+  it.each([
+    ['queued', 'implement', '', 'Not started', false],
+    ['running', 'implement', '', 'Implement', false],
+    ['checking', 'ci', '', 'CI', false],
+    ['checking', 'qa', '', 'QA', false],
+    ['checking', 'merge', 'merging', 'Staged', false],
+    ['checking', 'merge', 'needs a person to merge: conflict', 'Needs you to merge', true],
+    ['failed', 'ci', '', 'CI failed', true],
+    ['failed', 'qa', '', 'QA failed', true],
+    ['staged', 'release', '', 'Waiting for release', false],
+    ['released', 'done', '', 'Released', false],
+    ['cancelled', 'ci', '', 'Stopped at CI', false],
+    ['cancelled', 'merge', '', 'Stopped at Staged', false],
+  ] as const)('%s at %s (%s)', (state, stage, detail, text, warning) => {
+    expect(stepStatus(job({ state, stage, detail }))).toEqual({ text, warning });
   });
 });
 

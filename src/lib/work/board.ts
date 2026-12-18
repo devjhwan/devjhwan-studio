@@ -214,6 +214,33 @@ export function pipeline(job: Job, qa: boolean): Step[] {
 /** The steps as text, e.g. "Implement done, CI in progress, Staged not started, Released not started". */
 export const pipelineText = (steps: Step[]) => steps.map(({ name, mark }) => `${name} ${mark}`).join(', ');
 
+/** The short text at the end of a list row's pipeline; `warning` for failures and jobs that need a person. */
+export interface StepStatus {
+  text: string;
+  warning: boolean;
+}
+
+/** A job's current step as a list row writes it, e.g. "CI", "QA failed", "Waiting for release". */
+export function stepStatus(job: Job): StepStatus {
+  const step = STEPS.find(([stage]) => stage === job.stage)?.[1] ?? 'Released';
+  switch (job.state) {
+    case 'queued':
+      return { text: 'Not started', warning: false };
+    case 'failed':
+      return { text: `${step} failed`, warning: true };
+    case 'staged':
+      return { text: 'Waiting for release', warning: false };
+    case 'released':
+      return { text: 'Released', warning: false };
+    case 'cancelled':
+      return { text: `Stopped at ${step}`, warning: false };
+    default:
+      return job.detail.startsWith(`${NEEDS_PERSON} to merge`)
+        ? { text: 'Needs you to merge', warning: true }
+        : { text: step, warning: job.state === 'checking' && job.detail.startsWith(NEEDS_PERSON) };
+  }
+}
+
 /** An issue's linked jobs: In progress, Queued and Blocked, then Staged, then Released and Cancelled. */
 export const issueJobRows = (jobs: Job[]) =>
   jobRows(jobs, [['In progress', 'Queued', 'Blocked'], ['Staged'], ['Released', 'Cancelled']]);

@@ -1,7 +1,7 @@
 /** Pieces every /work view shares: times, the refresh banner, rows and the links that open panels. */
 
 import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { pipeline, pipelineText, type IssueRow, type JobRow, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
+import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
 import { startRefresh, type WorkState } from '../lib/work/refresh';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -61,8 +61,9 @@ export function Pill({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
 }
 
 /**
- * A job's steps as dots with their names; its accessible text names each
- * step's mark. `large` draws bigger dots with each name under its dot.
+ * A job's steps as dots; its accessible text names each step's mark. `large`
+ * draws bigger dots with each name under its dot; otherwise the dots sit on
+ * one line without names.
  */
 export function Pipeline({ steps, large = false }: { steps: Step[]; large?: boolean }) {
   return (
@@ -70,9 +71,22 @@ export function Pipeline({ steps, large = false }: { steps: Step[]; large?: bool
       {steps.map(({ name, mark }) => (
         <span key={name} className={`work-step work-step--${mark.replace(' ', '-')}`}>
           <span className="work-dot" />
-          {name}
+          {large && name}
         </span>
       ))}
+    </div>
+  );
+}
+
+/** A list row's pipeline: the dots on one line and, at its end, the current step as text. */
+function RowPipeline({ job, qa }: { job: Job; qa: boolean }) {
+  const { text, warning } = stepStatus(job);
+  return (
+    <div className="work-row-pipeline">
+      <Pipeline steps={pipeline(job, qa)} />
+      <span className={warning ? 'work-step-status work-step-status--warning' : 'work-step-status'} aria-hidden="true">
+        {text}
+      </span>
     </div>
   );
 }
@@ -91,7 +105,7 @@ export function JobCard({ row, qa, showIssue = true }: { row: JobRow; qa: boolea
         {showIssue && job.issue_id !== null && ` · issue #${job.issue_id}`} · {job.project_id} · <Time at={job.updated_at} />
       </p>
       {reason && <p className="work-meta">{reason}</p>}
-      <Pipeline steps={pipeline(job, qa)} />
+      <RowPipeline job={job} qa={qa} />
     </li>
   );
 }

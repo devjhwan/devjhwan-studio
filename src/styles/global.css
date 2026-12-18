@@ -410,7 +410,7 @@ main {
   color: var(--color-muted);
 }
 
-/* A job's steps: a dot and name each, joined by short lines; a step's line turns green once it is done. */
+/* A job's steps: a dot each, joined by short lines; a step's line turns green once it is done. */
 .work-pipeline {
   display: flex;
   flex-wrap: wrap;
@@ -436,6 +436,7 @@ main {
 }
 
 .work-dot {
+  flex: none;
   width: var(--space-3);
   height: var(--space-3);
   border: var(--mark-width) solid var(--color-muted);
@@ -455,6 +456,43 @@ main {
 .work-step--failed .work-dot {
   border-color: var(--color-warning);
   background: var(--color-warning);
+}
+
+/* A list row's pipeline: the dots on one line, their lines stretched to fill it, then the current step as text. */
+.work-row-pipeline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.work-row-pipeline .work-pipeline {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.work-row-pipeline .work-step + .work-step {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.work-row-pipeline .work-step + .work-step::before {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.work-step-status {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.work-step-status--warning {
+  color: var(--color-warning);
 }
 
 /* The larger pipeline of a job's details: equal columns, each name under its dot, lines from dot to dot. */

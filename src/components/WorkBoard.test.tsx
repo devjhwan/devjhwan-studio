@@ -83,7 +83,7 @@ describe('WorkView', () => {
     expect(text(html)).not.toMatch(/cost/i);
   });
 
-  it("draws each active job's pipeline with step names and accessible text, without QA for projects that have none", () => {
+  it("draws each active job's pipeline as dots without names, its current step and accessible text, without QA for projects that have none", () => {
     const data: WorkData = {
       jobs: [
         job({ id: 1, project_id: 'studio', state: 'checking', stage: 'qa' }),
@@ -101,7 +101,11 @@ describe('WorkView', () => {
       'Implement done, CI failed, Staged not started, Released not started',
       'Implement done, CI done, QA in progress, Staged not started, Released not started',
     ]);
-    expect(text(pipelines[1][2])).toBe('ImplementCIQAStagedReleased');
+    expect(pipelines.map((m) => text(m[2]))).toEqual(['', '']);
+    expect([...html.matchAll(/<span class="(work-step-status[^"]*)" aria-hidden="true">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]])).toEqual([
+      ['work-step-status work-step-status--warning', 'CI failed'],
+      ['work-step-status', 'QA'],
+    ]);
     expect([...pipelines[0][2].matchAll(/work-step--([a-z-]+)/g)].map((m) => m[1])).toEqual([
       'done', 'failed', 'not-started', 'not-started',
     ]);
