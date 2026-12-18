@@ -1,12 +1,10 @@
-/** Keeps /work's lists current: loads now, then every minute while the tab is visible. */
-
-import type { WorkData } from './load';
+/** Keeps a /work view current: loads now, then every minute while the tab is visible. */
 
 export const REFRESH_MS = 60_000;
 
-export interface WorkState {
-  /** The last lists loaded; null until the first load succeeds. */
-  data: WorkData | null;
+export interface WorkState<T> {
+  /** The last data loaded; null until the first load succeeds. */
+  data: T | null;
   /** When a load last succeeded; null before the first success. */
   lastSuccess: Date | null;
   /** True while the latest load failed. */
@@ -21,16 +19,16 @@ export interface VisibilitySource {
 
 /**
  * Starts refreshing and returns a function that stops it. `onChange` is called
- * only when something on screen changes: new lists, or the banner appearing or
+ * only when something on screen changes: new data, or the banner appearing or
  * disappearing. A load that resolves to null (all 304) changes nothing.
  */
-export function startRefresh(
-  load: () => Promise<WorkData | null>,
-  onChange: (state: WorkState) => void,
+export function startRefresh<T>(
+  load: () => Promise<T | null>,
+  onChange: (state: WorkState<T>) => void,
   doc: VisibilitySource,
   now: () => Date = () => new Date(),
 ): () => void {
-  let state: WorkState = { data: null, lastSuccess: null, failed: false };
+  let state: WorkState<T> = { data: null, lastSuccess: null, failed: false };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let latest = 0; // the most recent load started
   let applied = 0; // the most recent load whose result is on screen
@@ -39,7 +37,7 @@ export function startRefresh(
   async function tick() {
     clearTimeout(timer);
     const id = ++latest;
-    let data: WorkData | null | undefined;
+    let data: T | null | undefined;
     try {
       data = await load();
     } catch {

@@ -1,0 +1,8 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { WorkIssues } from '../../../components/WorkLists';
+---
+
+<Layout title="All issues" width="wide">
+  <WorkIssues client:load />
+</Layout>

@@ -3,7 +3,7 @@
 devjhwan's personal portfolio site: profile, projects, blog and a work screen.
 
 Built with [Astro](https://astro.build), React and TypeScript. Pages are
-prerendered to static HTML; only `/api/work` runs on the Worker. The Cloudflare adapter
+prerendered to static HTML; only `/api/work` and the `/work` detail pages run on the Worker. The Cloudflare adapter
 (`@astrojs/cloudflare`) is configured so pages can later be rendered on a
 Cloudflare Worker. The site is deployed to the `devjhwan-studio` Worker on
 Cloudflare's free workers.dev address (see [Deploy](#deploy)).
@@ -14,26 +14,67 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/projects` | Project list             |
 | `/blog`     | Blog list                |
 | `/work`     | Work screen              |
+| `/work/jobs`, `/work/issues` | All jobs, all issues |
+| `/work/jobs/{id}`, `/work/issues/{id}`, `/work/projects/{id}` | Job, issue and project details (Worker) |
 | `/api/work/*` | Read-only relay to MAO (Worker) |
 
 ## Work screen
 
 `/work` follows the MAO server (https://mao-server.onrender.com) in three
 columns: Release PRs (projects with staged jobs and their staging → main pull
-request), Open issues, and Unlinked jobs (In progress, Queued or Blocked jobs
-without an issue). The page loads the lists in the browser from `/api/work`,
-then again every minute with `If-None-Match` while the tab is visible. A failed
-refresh keeps the last lists and shows "Couldn't refresh" with the time of the
-last success.
+request), Open issues, and Active jobs (every In progress, Queued or Blocked
+job; a linked one shows its issue). Jobs and issues are always written
+"job #n" and "issue #n", never a bare "#n".
 
-`/api/work` is the only route rendered by the Worker
-(`src/pages/api/work/[...path].ts`, logic in `src/lib/work/relay.ts`). It
-relays `GET /api/work/jobs`, `/issues` and `/projects` to MAO's `GET /jobs`,
-`/issues` and `/projects`, passing on only the `state`, `page`, `size` and
-`project_id` query parameters and `If-None-Match`. It drops the visitor's
+Every `/work` page has a two-row menu: the site menu made compact, then "Work"
+with the tabs Overview (`/work`), Jobs and Issues (job and issue pages mark
+their kind's tab, project pages none). The first screen's summary tiles share
+the rows of one grid (CSS subgrid), so label, number and note line up.
+
+A card list on the Overview or a project page taller than 1.25 × 420px
+(`--height-card-fold`) is cut at 420px with a fade into the card and a
+"Show more" / "Show less" button; keyboard focus on a row below the cut opens
+it. Open cards stay open through the minute refresh until the page reloads.
+
+`/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
+(title and state, a progress card with the pipeline and a status box,
+properties, criteria, the request as Markdown (collapsed), runs as cards with their total cost and an
+activity timeline), issue (title and state, a progress card with a bar of its
+linked jobs by state, properties, the body as Markdown folded past 180px,
+child issues and linked jobs with their pipelines) or project (summary, release
+waiting, active jobs, open issues and the latest released or cancelled jobs).
+They are rendered on request as a shell only; React loads the data. Clicking a
+job or issue row on any `/work` screen opens the same content in a panel: from
+the right with a ">" button at 768px and wider, as a popup with an X below. Its
+path ("issue #15 > job #35", "issue #12 > issue #15") and every link in it go
+to the detail pages; panels never stack. The job or issue number shows in the
+page heading or the panel path, not again under the title.
+
+`/work/jobs` lists every job and `/work/issues` every issue, 20 a page in
+MAO's order, with Previous and Next and the position ("3 / 12"). Jobs can be
+filtered by project and MAO state (`queued` … `cancelled`) and show their label
+(In progress, Queued, Blocked, Staged, Released or Cancelled); issues by state
+(Open at first, Closed or all), project and top-level only, and show Open or
+Closed and "↳ issue #n" for a parent. Both have a search (MAO `q`, at most 200
+characters). The filters, search and page are kept only on the page: never in
+the address or in storage. Rows open the panel; closing it leaves the list as it
+was.
+
+Every view loads in the browser from `/api/work`, then again every minute with
+`If-None-Match` while the tab is visible. A failed refresh keeps what is shown
+and shows "Couldn't refresh" with the time of the last success. An unknown id
+shows "job #n not found" (likewise for issues and projects).
+
+The relay is `src/pages/api/work/[...path].ts` (logic in
+`src/lib/work/relay.ts`). It relays `GET /api/work/jobs`, `/issues`,
+`/projects`, `/jobs/{id}` and `/issues/{id}` (digits-only ids) to the same MAO
+paths, passing on only `If-None-Match` and the query parameters `state`,
+`page`, `size`, `project_id`, `q` (at most 200 characters), `parent_id` and
+`issue_id` (digits) and `top_level` (`true` or `false`); a value not in that
+form is dropped. A MAO 404 is passed back as 404. It drops the visitor's
 headers and adds `Authorization: Bearer <MAO_READ_TOKEN>`, a read-scope MAO
 token kept as a Worker secret. Other paths answer 404 and other methods 405.
-Any MAO failure answers the same 502; the cause goes only to the Worker log.
+Any other MAO failure answers the same 502; the cause goes only to the Worker log.
 `/api/work` relies on Cloudflare Access; it does not verify the Access JWT.
 
 Every page uses the shared layout in `src/layouts/Layout.astro`. Its header

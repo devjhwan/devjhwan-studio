@@ -7,15 +7,43 @@
 :root {
   color-scheme: light dark;
 
-  /* Colours (light). Every text colour has at least 4.5:1 contrast on --color-bg. */
+  /*
+   * Colours (light). Every text colour has at least 4.5:1 contrast on --color-bg
+   * and --color-card, and each status colour on its soft background.
+   */
   --color-bg: #f7f7f8;
+  /* Behind cards: lists and tiles. */
+  --color-card: #ffffff;
   --color-text: #1f2328;
   --color-muted: #5b616b;
   --color-line: #dfe1e5;
-  /* Links, current nav item, focus outlines, small highlights only. */
+  /* Current menu item, primary buttons, focus outlines, small highlights only. */
   --color-accent: #1f5fbf;
-  /* "Blocked" labels and error banners only. */
+  /* Text on an accent background (primary buttons). */
+  --color-on-accent: #ffffff;
+  /* Behind blue (Open) pills. */
+  --color-accent-soft: #e8f0fc;
+  /* "Blocked" labels, failures and error banners only. */
   --color-warning: #b42318;
+  --color-warning-soft: #fdecea;
+  /* Status: done and staged. */
+  --color-ok: #1a7f37;
+  --color-ok-soft: #edf7f0;
+  /* Staged jobs in an issue's progress bar (no text on it). */
+  --color-staged: #8fd19e;
+  /* Status: in progress. */
+  --color-progress: #8f5f00;
+  --color-progress-soft: #fff4d6;
+  /* The check, X and ! inside done, failed and needs-you /work marks, on --color-ok and --color-warning. */
+  --color-on-mark: #ffffff;
+  /* Behind grey pills. */
+  --color-neutral-soft: #eef0f2;
+  /* Buttons: the soft grey under a hovered and a pressed button, and a hovered primary button. */
+  --color-button-hover: #e4e7eb;
+  --color-button-press: #d9dde2;
+  --color-accent-hover: #1a52a6;
+  /* Behind the /work popup panel. */
+  --color-backdrop: rgb(0 0 0 / 0.45);
 
   /* Spacing: a 4px unit, eight steps. */
   --space-1: 4px;
@@ -30,6 +58,25 @@
   /* Content widths. */
   --width-text: 720px;
   --width-wide: 1200px;
+  /* The /work panel at 768px and wider. */
+  --width-panel: 560px;
+  /* The narrowest a /work summary tile gets before the row wraps. */
+  --width-tile: 180px;
+  /* The narrowest a property cell of a job or issue gets. */
+  --width-prop: 200px;
+  /* How tall an issue description shows before "Show more"; FOLD_PX in WorkDetail.tsx. */
+  --height-fold: 180px;
+  /* How tall a long /work card list shows before "Show more" (CardFold.tsx), and its fade at the cut. */
+  --height-card-fold: 420px;
+  --height-card-fade: 64px;
+  /* The smallest touch target of buttons and tabs. */
+  --size-touch: 44px;
+  /* Buttons: the visible height (and icon button diameter), the icon sizes and how faint a disabled one is. */
+  --button-height: 36px;
+  --button-icon: 20px;
+  --button-chevron: 16px;
+  --button-press-scale: 0.98;
+  --opacity-disabled: 0.45;
 
   /* Device fonts only. */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -39,21 +86,64 @@
   --font-size-body: 16px;
   --font-size-h1: 28px;
   --font-size-h2: 20px;
+  --font-size-h3: 17px;
   --line-height-body: 1.6;
   --line-height-heading: 1.25;
 
+  --font-size-small: 14px;
+  /* Button labels. */
+  --font-size-button: 14px;
+  --font-weight-button: 600;
+  /* The current step at the end of a list row's pipeline. */
+  --font-size-xsmall: 13px;
+  /* Section headings in job and issue details. */
+  --font-size-section: 15px;
+  /* Headings inside an issue body (Markdown ## and ###): below the page headings. */
+  --font-size-body-h2: 18px;
+  --font-size-body-h3: 16px;
+
   --line-width: 1px;
   --focus-width: 2px;
+  /* Outlines of the /work pipeline dots and the lines between them. */
+  --mark-width: 2px;
+  /* The stroke of the check, X and ! inside a mark, in 24-unit icon space, and one turn of an in-progress ring. */
+  --mark-icon-stroke: 3;
+  --duration-spin: 1s;
+  --radius-card: 12px;
+  /* Inputs, selects and text buttons. */
+  --radius-control: 8px;
+  /* The /work popup panel below 768px. */
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+
+  /* The /work panel: above the page, and how long it takes to slide in or out. */
+  --layer-panel: 10;
+  --duration-slide: 200ms;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #16181b;
+    --color-card: #1d2024;
     --color-text: #e6e8eb;
     --color-muted: #a3a9b1;
     --color-line: #2c3036;
     --color-accent: #7cb0ff;
+    --color-on-accent: #16181b;
+    --color-accent-soft: #1b2a40;
     --color-warning: #ff8a80;
+    --color-warning-soft: #3b1d1b;
+    --color-ok: #6fdc8c;
+    --color-ok-soft: #17301f;
+    --color-staged: #2f6b40;
+    --color-progress: #f2c45a;
+    --color-progress-soft: #33290f;
+    --color-on-mark: #16181b;
+    --color-neutral-soft: #2c3036;
+    --color-button-hover: #363b42;
+    --color-button-press: #40464e;
+    --color-accent-hover: #9cc3ff;
+    --color-backdrop: rgb(0 0 0 / 0.65);
   }
 }
 
@@ -91,8 +181,19 @@ p {
   margin: 0 0 var(--space-4);
 }
 
+/*
+ * Links are text-coloured and underlined only on hover and keyboard focus.
+ * :where() keeps that underline as weak as `a`, so labels, pills and tiles
+ * that are links keep their own look.
+ */
 a {
-  color: var(--color-accent);
+  color: var(--color-text);
+  text-decoration: none;
+  text-underline-offset: var(--space-1);
+}
+
+a:where(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -165,6 +266,69 @@ main,
   text-underline-offset: var(--space-1);
 }
 
+/* /work pages: the site menu made compact, with the Work tabs under a thin line. */
+.site-header--work {
+  display: block;
+  padding-top: var(--space-3);
+  padding-bottom: 0;
+}
+
+.site-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-small);
+}
+
+.site-header--work .site-nav ul {
+  gap: var(--space-1) var(--space-4);
+}
+
+/* Scrolls sideways instead of wrapping on narrow screens. */
+.work-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  border-bottom: var(--line-width) solid var(--color-line);
+  border-top: var(--line-width) solid var(--color-line);
+  white-space: nowrap;
+}
+
+.work-tabs-name {
+  font-weight: 700;
+}
+
+.work-tabs ul {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-tabs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  border-bottom: var(--mark-width) solid transparent;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.work-tabs a:hover {
+  color: var(--color-text);
+}
+
+/* The current tab: ink colour and an accent underline, never colour alone. */
+.work-tabs a[aria-current='page'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
 main {
   padding-top: var(--space-6);
   padding-bottom: var(--space-8);
@@ -184,20 +348,356 @@ main {
   margin: 0;
 }
 
-/* /work: three columns of lists, stacked below 768px. */
+/*
+ * /work: summary tiles, Active jobs, then Release PRs and Open issues in two
+ * columns, stacked below 768px. Lists and tiles sit in cards.
+ */
 .work-banner {
   padding: var(--space-3) var(--space-4);
   border: var(--line-width) solid var(--color-warning);
   color: var(--color-warning);
 }
 
-.work-columns {
-  display: grid;
-  gap: var(--space-6);
+.work-card,
+.work-tile {
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
 }
 
-.work-columns h2 {
+.work-card {
+  padding: var(--space-4);
+}
+
+.work-card h2 {
   margin-top: 0;
+}
+
+/*
+ * The tiles share the rows of one grid (each spans three: label, number,
+ * note), so those sit at the same height in every tile of a row. The space
+ * between rows of tiles is each tile's bottom margin.
+ */
+.work-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--width-tile), 1fr));
+  column-gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.work-tile {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.work-tile:is(a):hover {
+  border-color: var(--color-accent);
+}
+
+.work-tile-label,
+.work-tile-note {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.work-tile-value {
+  font-size: var(--font-size-h1);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+}
+
+.work-tile-value--warning {
+  color: var(--color-warning);
+}
+
+.work-columns {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.work-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.work-pill--blocked {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.work-pill--progress {
+  background: var(--color-progress-soft);
+  color: var(--color-progress);
+}
+
+.work-pill--ok {
+  background: var(--color-ok-soft);
+  color: var(--color-ok);
+}
+
+.work-pill--open {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.work-pill--neutral {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+}
+
+/* An in-progress mark: a ring with a quarter gap that turns once per --duration-spin, still under reduced motion. */
+.work-spinner {
+  animation: work-spin var(--duration-spin) linear infinite;
+}
+
+@keyframes work-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-spinner {
+    animation: none;
+  }
+}
+
+.work-pill-spinner {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--mark-width) solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
+/* A job's steps: a dot each, joined by short lines; a step's line turns green once it is done. */
+.work-pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 0;
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.work-step + .work-step::before {
+  content: '';
+  width: var(--space-4);
+  height: var(--mark-width);
+  margin: 0 var(--space-1);
+  background: var(--color-line);
+}
+
+.work-dot {
+  display: flex;
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: var(--mark-width) solid var(--color-muted);
+  border-radius: var(--radius-pill);
+}
+
+/* The white check, X or ! inside a done, failed or needs-you dot. */
+.work-dot-icon {
+  width: 100%;
+  height: 100%;
+  color: var(--color-on-mark);
+  stroke-width: var(--mark-icon-stroke);
+}
+
+.work-step--done .work-dot,
+.work-step--done::before {
+  border-color: var(--color-ok);
+  background: var(--color-ok);
+}
+
+.work-step--in-progress .work-dot {
+  border-color: var(--color-progress);
+  border-right-color: transparent;
+}
+
+.work-step--waiting .work-dot {
+  border-style: dashed;
+  border-color: var(--color-progress);
+}
+
+.work-step--failed .work-dot,
+.work-step--needs-you .work-dot {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
+}
+
+/* A list row's pipeline: the dots on one line, their lines stretched to fill it, then the current step as text. */
+.work-row-pipeline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.work-row-pipeline .work-pipeline {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.work-row-pipeline .work-step + .work-step {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.work-row-pipeline .work-step + .work-step::before {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.work-step-status {
+  flex: none;
+  color: var(--color-muted);
+  font-size: var(--font-size-xsmall);
+  white-space: nowrap;
+}
+
+.work-step-status--warning {
+  color: var(--color-warning);
+}
+
+/* The larger pipeline of a job's details: equal columns, each name under its dot, lines from dot to dot. */
+.work-pipeline--large {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin-top: 0;
+}
+
+.work-pipeline--large .work-step {
+  position: relative;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: center;
+}
+
+.work-pipeline--large .work-step + .work-step::before {
+  position: absolute;
+  top: calc((var(--space-5) - var(--mark-width)) / 2);
+  left: calc(-50% + var(--space-5) / 2 + var(--space-1));
+  right: calc(50% + var(--space-5) / 2 + var(--space-1));
+  width: auto;
+  margin: 0;
+}
+
+.work-pipeline--large .work-dot {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/*
+ * Below 768px a job's large pipeline and status box give way to a vertical
+ * timeline: a row per step with its dot, name and mark, dots joined by lines.
+ * The current step's row is tinted and holds the job's detail.
+ */
+.work-pipeline--large,
+.work-progress .work-status {
+  display: none;
+}
+
+.work-steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-5) 1fr auto;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  line-height: var(--space-5);
+}
+
+.work-steps .work-dot {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* The line from a dot down to the next one; green when that step is done, as in the large pipeline. */
+.work-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-2) + var(--space-5));
+  bottom: calc(-1 * var(--space-2));
+  left: calc(var(--space-3) + (var(--space-5) - var(--mark-width)) / 2);
+  width: var(--mark-width);
+  background: var(--color-line);
+}
+
+.work-steps li:has(+ .work-step--done)::after {
+  background: var(--color-ok);
+}
+
+.work-steps-mark {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: right;
+}
+
+.work-step--done .work-steps-mark {
+  color: var(--color-ok);
+}
+
+.work-step--in-progress .work-steps-mark,
+.work-step--waiting .work-steps-mark {
+  color: var(--color-progress);
+}
+
+.work-step--failed .work-steps-mark,
+.work-step--needs-you .work-steps-mark {
+  color: var(--color-warning);
+}
+
+.work-steps li.work-step--in-progress.is-current,
+.work-steps li.work-step--waiting.is-current {
+  background: var(--color-progress-soft);
+}
+
+.work-steps li.work-step--failed.is-current,
+.work-steps li.work-step--needs-you.is-current {
+  background: var(--color-warning-soft);
+}
+
+.work-steps li .work-text {
+  grid-column: 2 / -1;
+  margin: var(--space-1) 0 0;
+  line-height: var(--line-height-body);
 }
 
 .work-list,
@@ -212,11 +712,16 @@ main {
   border-top: var(--line-width) solid var(--color-line);
 }
 
+/* Line 1 of a row: the title, wrapping on its own, and the pill at its right end. */
 .work-row-head {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.work-row-head .work-pill {
+  flex-shrink: 0;
 }
 
 .work-sublist,
@@ -226,20 +731,906 @@ main {
   color: var(--color-muted);
 }
 
-.work-label {
+/*
+ * Line 2 of a job or issue row: number, project tags, linked item, time and
+ * summary as separate items that wrap whole.
+ */
+.work-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
   color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-row-meta > * {
   white-space: nowrap;
 }
 
-.work-label--blocked {
-  color: var(--color-warning);
+.work-row-number {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+}
+
+.work-tag {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-pill);
+}
+
+/* Text only screen readers read. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * A job or issue row: its link covers the whole row, so clicking anywhere on
+ * the row follows it (or opens the panel).
+ */
+.work-row {
+  position: relative;
+}
+
+.work-row-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.work-row-head .work-row-link {
   font-weight: 600;
+}
+
+.work-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.work-row-link:hover,
+.work-row-link:focus-visible {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+/* /work/projects: one card per project; its name links the whole card, the repository link sits above it. */
+.work-projects {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-project-repo {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.work-project-description {
+  display: -webkit-box;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.work-project .work-row-meta {
+  margin-top: var(--space-3);
+}
+
+/*
+ * A project page: the tiles, then its sections in one column in the order
+ * Release waiting, Active jobs, Open issues, Recently finished. From 768px
+ * Active jobs comes first across the width, Release waiting and Open issues
+ * sit side by side under it, and Recently finished spans the bottom.
+ */
+.work-project-page > h1 {
+  margin-bottom: var(--space-2);
+}
+
+.work-project-page > .work-tiles {
+  margin-top: var(--space-5);
+}
+
+.work-project-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Job, issue and project details: on their pages and in the panel. */
+.work-detail h2 {
+  margin: 0;
+}
+
+.work-detail h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-section);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+}
+
+/* A heading with a count or note on its right. */
+.work-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.work-section-head h3,
+.work-section-head .work-meta {
+  margin: 0;
+}
+
+/* Rows of child issues or jobs in a card. */
+.work-card.work-list {
+  padding: 0 var(--space-4);
+}
+
+.work-card.work-list > li:first-child {
+  border-top: 0;
+}
+
+/* The progress card: a job's pipeline with its status, or an issue's jobs bar. */
+.work-progress {
+  margin-top: var(--space-5);
+}
+
+.work-progress .work-meta {
+  margin-top: var(--space-2);
+}
+
+.work-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+}
+
+.work-status .work-text {
+  margin: 0;
+}
+
+.work-status--progress {
+  background: var(--color-progress-soft);
+}
+
+.work-status--progress strong {
+  color: var(--color-progress);
+}
+
+.work-status--blocked {
+  background: var(--color-warning-soft);
+}
+
+.work-status--blocked strong {
+  color: var(--color-warning);
+}
+
+.work-status--ok {
+  background: var(--color-ok-soft);
+}
+
+.work-status--ok strong {
+  color: var(--color-ok);
+}
+
+.work-status--neutral {
+  background: var(--color-neutral-soft);
+}
+
+.work-bar {
+  display: flex;
+  gap: var(--mark-width);
+  height: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+}
+
+.work-bar-part--released {
+  background: var(--color-ok);
+}
+
+.work-bar-part--staged {
+  background: var(--color-staged);
+}
+
+.work-bar-part--progress {
+  background: var(--color-progress);
+}
+
+.work-bar-part--queued {
+  background: var(--color-muted);
+}
+
+.work-bar-part--blocked {
+  background: var(--color-warning);
+}
+
+/* Properties: small muted labels over their values, as many columns as fit. */
+.work-props {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--width-prop), 1fr));
+  gap: 0 var(--space-5);
+  margin: var(--space-5) 0 0;
+}
+
+.work-props div {
+  padding: var(--space-2) 0;
+  border-bottom: var(--line-width) solid var(--color-line);
+}
+
+.work-props dt {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-props dd {
+  margin: 0;
+}
+
+.work-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.work-chip {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+}
+
+.work-criteria {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* Runs as cards: kind badge, time and links on the left, cost and tokens on the right. */
+.work-runs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-run {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.work-run-cost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+}
+
+.work-run-cost .work-meta {
+  font-size: var(--font-size-small);
+}
+
+.work-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+/* Activity: time, a dot on a vertical line, then the event, newest first. */
+.work-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-event {
+  display: grid;
+  grid-template-columns: auto var(--space-5) minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.work-event > div {
+  padding-bottom: var(--space-4);
+}
+
+.work-event .work-text {
+  margin-top: 0;
+}
+
+.work-event-time {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+/* The dot's column: the line runs its full height, from the first dot to the last. */
+.work-event-dot {
+  position: relative;
+}
+
+.work-event-dot::before,
+.work-event-dot::after {
+  content: '';
+  position: absolute;
+}
+
+.work-event-dot::before {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - var(--line-width) / 2);
+  width: var(--line-width);
+  background: var(--color-line);
+}
+
+.work-event:first-child .work-event-dot::before {
+  top: var(--space-3);
+}
+
+.work-event:last-child .work-event-dot::before {
+  bottom: auto;
+  height: var(--space-3);
+}
+
+.work-event:only-child .work-event-dot::before {
+  display: none;
+}
+
+.work-event-dot::after {
+  top: var(--space-2);
+  left: calc(50% - var(--space-3) / 2);
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-muted);
+}
+
+.work-event--failed .work-event-dot::after {
+  background: var(--color-warning);
+}
+
+.work-event--ok .work-event-dot::after {
+  background: var(--color-ok);
+}
+
+.work-event--progress .work-event-dot::after {
+  background: var(--color-progress);
+}
+
+/* A long description: cut with a fade until "Show more". */
+.work-fold.is-folded {
+  max-height: var(--height-fold);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+/*
+ * A long /work card list: cut at --height-card-fold, fading into the card
+ * colour, until "Show more". The fade lets clicks through to the rows.
+ */
+.work-card-fold.is-tall {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: var(--focus-width);
+}
+
+.work-card-fold.is-folded {
+  max-height: var(--height-card-fold);
+}
+
+.work-card-fold.is-folded::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--height-card-fade);
+  background: linear-gradient(to bottom, transparent, var(--color-card));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-card-fold.is-tall {
+    transition: max-height var(--duration-slide) ease;
+  }
+}
+
+/* An issue body rendered from Markdown; links keep the site link style. */
+.work-markdown {
+  overflow-wrap: anywhere;
+}
+
+.work-markdown > :first-child {
+  margin-top: 0;
+}
+
+.work-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.work-markdown :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0 0 var(--space-3);
+}
+
+.work-markdown :is(ul, ol) {
+  padding-left: var(--space-5);
+}
+
+.work-markdown li + li,
+.work-markdown li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+
+.work-markdown li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.work-detail .work-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--font-size-body-h3);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+}
+
+.work-detail .work-markdown :is(h1, h2) {
+  font-size: var(--font-size-body-h2);
+}
+
+.work-markdown code {
+  padding: 0 var(--space-1);
+  border-radius: var(--space-1);
+  background: var(--color-neutral-soft);
+  font-size: var(--font-size-small);
+}
+
+.work-markdown pre {
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-soft);
+  overflow-wrap: normal;
+}
+
+.work-markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.work-markdown blockquote {
+  padding-left: var(--space-3);
+  border-left: var(--mark-width) solid var(--color-line);
+  color: var(--color-muted);
+}
+
+.work-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.work-markdown :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+}
+
+.work-markdown hr {
+  margin: var(--space-4) 0;
+  border: 0;
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+.work-section {
+  margin-top: var(--space-6);
+}
+
+.work-section summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A job's Request: Markdown under its summary, spaced like plain text was. */
+.work-request {
+  margin-top: var(--space-3);
+}
+
+.work-detail .work-meta {
+  margin-top: var(--space-2);
+}
+
+/* Plain text from MAO, line breaks kept. */
+.work-text {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.work-fields {
+  margin: 0;
+}
+
+.work-fields div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.work-fields dt {
+  color: var(--color-muted);
+}
+
+.work-fields dd {
+  margin: 0;
+}
+
+/*
+ * Buttons. Text buttons (primary, secondary, ghost) and icon buttons are
+ * --button-height tall with no border; a pseudo-element widens what a touch
+ * reaches to --size-touch without changing what is seen.
+ */
+.button,
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: var(--button-height);
+  margin: 0;
+  border: 0;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-button);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.button::before,
+.icon-button::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--button-height) - var(--size-touch)) / 2);
+}
+
+.button {
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+}
+
+.button--primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.button--secondary {
+  background: var(--color-neutral-soft);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: var(--color-button-hover);
+}
+
+.button--secondary:active:not(:disabled) {
+  background: var(--color-button-press);
+}
+
+.button--ghost {
+  padding: 0 var(--space-3);
+  background: none;
+  color: var(--color-muted);
+}
+
+.button--ghost:hover:not(:disabled),
+.icon-button:hover:not(:disabled) {
+  background: var(--color-neutral-soft);
+}
+
+.button--ghost:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  background: var(--color-button-hover);
+}
+
+.button-chevron,
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.button-chevron {
+  width: var(--button-chevron);
+  height: var(--button-chevron);
+}
+
+/* The chevron points down, and up while what the button opens is open. */
+.button[aria-expanded='true'] .button-chevron {
+  transform: rotate(180deg);
+}
+
+.icon-button {
+  width: var(--button-height);
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted);
+}
+
+.icon-button-icon {
+  width: var(--button-icon);
+  height: var(--button-icon);
+}
+
+.button:disabled,
+.icon-button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:active:not(:disabled),
+  .icon-button:active:not(:disabled) {
+    transform: scale(var(--button-press-scale));
+  }
+
+  .button-chevron {
+    transition: transform var(--duration-slide) ease;
+  }
+}
+
+/* Show more, less and all, below what they open. */
+.work-more {
+  margin-top: var(--space-2);
+}
+
+/* A card's Show more sits centred right under its fade. */
+.work-card-fold + .work-more {
+  display: flex;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* /work/jobs and /work/issues: the filters above the list and the pager below it. */
+/*
+ * Below 768px the two selects share a row and the search box with its button
+ * fills the next; at 768px and wider everything sits on one row.
+ */
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/* A select with its visible label above it. */
+.work-filter {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.work-filter-check {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
+.work-filters form {
+  display: flex;
+  align-items: center;
+  flex: 1 1 100%;
+  gap: var(--space-2);
+}
+
+.work-filters select,
+.work-filters input[type='search'] {
+  width: 100%;
+  height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-body);
+}
+
+.work-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.work-filters .work-search input {
+  padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2));
+}
+
+.work-search-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: var(--space-4);
+  height: var(--space-4);
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.work-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+/* The panel: a popup below 768px, sliding in from the right at 768px and wider. */
+.work-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-panel);
+  background: var(--color-backdrop);
+}
+
+.work-panel {
+  position: fixed;
+  z-index: var(--layer-panel);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  background: var(--color-bg);
+}
+
+.work-panel--popup {
+  inset: var(--space-4);
+  border-radius: var(--radius-panel);
+}
+
+.work-panel--side {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--width-panel), 100%);
+  padding: var(--space-5);
+  border-width: 0 0 0 var(--line-width);
+  animation: work-slide-in var(--duration-slide) ease-out;
+}
+
+.work-panel--side.is-closing {
+  animation: work-slide-out var(--duration-slide) ease-in forwards;
+}
+
+@keyframes work-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes work-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-panel--side,
+  .work-panel--side.is-closing {
+    animation: none;
+  }
+}
+
+.work-panel-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/*
+ * The path at the top of a panel: a chip per part, joined by chevrons, on one
+ * line. Earlier parts are soft links that shrink first with an ellipsis; the
+ * last, the current place, is outlined in stronger text.
+ */
+.work-panel-path {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-small);
+}
+
+.work-panel-path-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+  line-height: var(--space-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-panel-path-chip:where(:hover, :focus-visible) {
+  background: var(--color-button-hover);
+  text-decoration: none;
+}
+
+.work-panel-path-chip[aria-current='page'] {
+  flex-shrink: 0;
+  border-color: var(--color-line);
+  background: none;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.work-panel-path-number {
+  font-family: var(--font-mono);
+}
+
+.work-panel-path-sep {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-muted);
 }
 
 @media (min-width: 768px) {
   :root {
     --font-size-h1: 40px;
     --font-size-h2: 22px;
+    --font-size-h3: 18px;
   }
 
   .site-header,
@@ -250,6 +1641,56 @@ main {
   }
 
   .work-columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-project-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'active active'
+      'release issues'
+      'finished finished';
+  }
+
+  .work-project-active {
+    grid-area: active;
+  }
+
+  .work-project-release {
+    grid-area: release;
+  }
+
+  .work-project-issues {
+    grid-area: issues;
+  }
+
+  .work-project-finished {
+    grid-area: finished;
+  }
+
+  .work-filters {
+    flex-wrap: nowrap;
+  }
+
+  .work-filter {
+    flex: 0 1 auto;
+  }
+
+  .work-filter-check,
+  .work-filters form {
+    flex: 0 1 auto;
+  }
+
+  .work-filters form {
+    flex-grow: 1;
+  }
+
+  .work-pipeline--large,
+  .work-progress .work-status {
+    display: flex;
+  }
+
+  .work-steps {
+    display: none;
   }
 }
