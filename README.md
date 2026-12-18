@@ -50,7 +50,8 @@ Both activity timelines show the newest 10 events first, then "Show all"; each
 line has its time, its action, who made it (`system` for MAO's own changes) and
 its detail. An issue's timeline holds its own events and its jobs' milestones,
 written "job #57 staged" and linked to the job; an "edited" line links to
-`/work/issues/{id}/revisions/{rev}`. That page shows one version of the issue's
+`/work/issues/{id}/revisions/{rev}` and shows "버전 k", its place in the
+issue's revision list (the detail as MAO sends it when that list can't be read). That page shows one version of the issue's
 title and body ("버전 k / total") with two tabs: 변경 사항, a line diff
 against the version before it (title first, unchanged runs folded beyond 2
 lines of context, changed words marked), and 본문, the version as Markdown.

@@ -1,5 +1,7 @@
 /** MAO records as /work reads them, and the lists built from them. */
 
+import { positionOf } from './diff';
+
 export interface Job {
   id: number;
   project_id: string;
@@ -375,6 +377,17 @@ export const issueEventText = (event: JobEvent) =>
 export function revisionOf(event: JobEvent): number | null {
   const match = event.item_type === 'issue' && event.action === 'edited' ? /^revision (\d+)$/.exec(event.detail) : null;
   return match ? Number(match[1]) : null;
+}
+
+/**
+ * The detail an issue's Activity shows: "버전 k" for an "edited" event whose
+ * revision is k-th in `revisions` (oldest first), as on its revision page;
+ * otherwise, or without `revisions`, the detail as MAO sends it.
+ */
+export function issueEventDetail(event: JobEvent, revisions: { id: number }[] | null): string {
+  const revision = revisionOf(event);
+  const position = revision === null || !revisions ? null : positionOf(revisions, revision);
+  return position ? `버전 ${position.k}` : event.detail;
 }
 
 /** An issue's linked jobs counted for its progress bar; `total` leaves out cancelled jobs. */

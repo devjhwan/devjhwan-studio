@@ -314,6 +314,7 @@ describe('issue detail', () => {
       job({ id: 5, state: 'released', title: 'Older', stage: 'done' }),
     ],
     projects: [STUDIO, { ...STUDIO, id: 'mao', qa: true }],
+    revisions: null,
   };
   const render15 = (fields: Partial<IssueData>) => render({ kind: 'issue', id: '15' }, loaded({ ...data, ...fields }));
   const html = render15({});
@@ -415,15 +416,15 @@ describe('issue activity', () => {
   const event = (id: number, fields: Partial<JobEvent>): JobEvent => ({
     id, item_type: 'issue', item_id: '28', action: 'created', detail: '', actor: 'main-session', at: AT, ...fields,
   });
-  const render28 = (events: JobEvent[]) =>
+  const render28 = (events: JobEvent[], revisions: IssueData['revisions'] = null) =>
     between(
-      render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28, events }), children: [], jobs: [], projects: [STUDIO] })),
+      render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28, events }), children: [], jobs: [], projects: [STUDIO], revisions })),
       '<h3>Activity</h3>',
     );
   const lines = (html: string) => [...html.matchAll(/<div><strong>(.*?)<\/strong>/g)].map((m) => text(m[1]));
 
   it('comes after Jobs and shows the events newest first with their actor and detail', () => {
-    const html = render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28 }), children: [], jobs: [], projects: [] }));
+    const html = render({ kind: 'issue', id: '28' }, loaded({ issue: issueDetail({ id: 28 }), children: [], jobs: [], projects: [], revisions: null }));
     expect(rising(inOrder(html, ['<h3>Jobs</h3>', '<h3>Activity</h3>']))).toBe(true);
     expect(text(between(html, '<h3>Activity</h3>'))).toBe('ActivityNo events');
     const activity = render28([
@@ -446,6 +447,14 @@ describe('issue activity', () => {
     expect(activity).toContain('<strong><a href="/work/jobs/57">job #57</a> staged</strong>');
     expect(activity).toContain('<strong><a href="/work/issues/28/revisions/40">edited</a></strong>');
     expect(activity).toMatch(/<li class="work-event work-event--ok">.*job #57/);
+  });
+
+  it('shows an edited line\'s detail as "버전 k" from the revisions, or as sent without them', () => {
+    const edited = [event(1, { action: 'edited', detail: 'revision 31' })];
+    const revisions = [{ id: 30, title: 'a', actor: 'x', at: AT }, { id: 31, title: 'b', actor: 'x', at: AT }];
+    const shown = render28(edited, revisions);
+    expect(shown).toContain('<a href="/work/issues/28/revisions/31">edited</a></strong> <span class="work-event-actor">main-session</span><p class="work-text work-meta">버전 2</p>');
+    expect(render28(edited)).toContain('<p class="work-text work-meta">revision 31</p>');
   });
 
   it('shows the latest 10 events, then "Show all"', () => {
@@ -546,7 +555,7 @@ describe('detail states', () => {
     const lastSuccess = new Date(AT);
     const html = render(
       { kind: 'issue', id: '15' },
-      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [], projects: [] }, lastSuccess, failed: true },
+      { data: { issue: issueDetail({ id: 15 }), children: [], jobs: [], projects: [], revisions: null }, lastSuccess, failed: true },
     );
     expect(text(html)).toContain(`Couldn't refresh · ${formatTime(lastSuccess)}`);
     expect(html).toContain('<h2>An issue</h2>');
