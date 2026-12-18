@@ -131,6 +131,9 @@ async function click(element: Element, init: MouseEventInit = {}) {
 const pathText = () => panel()?.querySelector('.work-panel-path')?.textContent;
 const pathLinks = () => [...panel()!.querySelectorAll<HTMLAnchorElement>('.work-panel-path a')].map((a) => a.getAttribute('href'));
 
+/** The links in a panel's top bar: only the path, no "Open page". */
+const topLinks = (top: Element) => [...top.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]);
+
 describe('panels on the first screen', () => {
   it.each([
     ['job #35', 'issue #15 > job #35', ['/work/issues/15', '/work/jobs/35'], 'Panels'],
@@ -161,6 +164,8 @@ describe('panels on the first screen', () => {
     expect($('.work-panel-backdrop')).toBeNull();
     const top = panel()!.querySelector('.work-panel-top')!;
     expect(top.firstElementChild?.textContent).toBe('>');
+    expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
+    expect(top.textContent).not.toContain('Open page');
     await click(top.firstElementChild!);
     expect(panel()!.className).toContain('is-closing');
     await act(() => vi.advanceTimersByTimeAsync(SLIDE_MS));
@@ -176,6 +181,8 @@ describe('panels on the first screen', () => {
     const top = panel()!.querySelector('.work-panel-top')!;
     expect(top.lastElementChild?.textContent).toBe('×');
     expect(top.lastElementChild?.getAttribute('aria-label')).toBe('Close');
+    expect(topLinks(top)).toEqual([['issue #15', '/work/issues/15'], ['job #35', '/work/jobs/35']]);
+    expect(top.textContent).not.toContain('Open page');
     await click(top.lastElementChild!);
     expect(panel()).toBeNull();
   });
@@ -213,7 +220,7 @@ describe('panels on the first screen', () => {
     await show(<WorkBoard />);
     api.gone.add('jobs/36');
     await click(rowLink('job #36'));
-    expect(panel()!.textContent).toBe('>job #36Open pagejob #36 not found');
+    expect(panel()!.textContent).toBe('>job #36job #36 not found');
   });
 });
 

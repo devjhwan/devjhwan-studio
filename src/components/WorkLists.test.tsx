@@ -187,6 +187,15 @@ describe('/work/jobs', () => {
     expect([...states.querySelectorAll('option')].map((o) => o.value)).toEqual(['', ...STATES]);
   });
 
+  it('labels its selects, shows a magnifier in the search box and makes Search a primary button', async () => {
+    await show(<WorkJobs />);
+    const selects = [...container.querySelectorAll('select')];
+    expect(selects.map((select) => select.labels[0].querySelector('span')?.textContent)).toEqual(['Project', 'State']);
+    const input = container.querySelector('input[type="search"]')!;
+    expect(input.parentElement!.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(button('Search').className).toBe('work-button work-button--primary');
+  });
+
   it('limits the search box to 200 characters', async () => {
     await show(<WorkJobs />);
     expect(container.querySelector('input[type="search"]')!.getAttribute('maxlength')).toBe('200');
