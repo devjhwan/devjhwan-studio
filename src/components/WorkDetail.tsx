@@ -47,6 +47,7 @@ import {
   Pipeline,
   ReleaseJobs,
   RowLink,
+  StepTimeline,
   Time,
   TONES,
   useRefresh,
@@ -196,6 +197,7 @@ export function JobView({ data }: { data: JobData }) {
   const repo = project?.repo;
   const label = stateLabel(job);
   const pr = workPr(job);
+  const steps = pipeline(job, project?.qa ?? false);
   return (
     <article className="work-detail">
       <div className="work-row-head">
@@ -212,7 +214,8 @@ export function JobView({ data }: { data: JobData }) {
       )}
 
       <div className="work-card work-progress">
-        <Pipeline steps={pipeline(job, project?.qa ?? false)} large />
+        <Pipeline steps={steps} large />
+        <StepTimeline steps={steps} detail={job.detail} />
         <p className={`work-status work-status--${TONES[label]}`}>
           <strong>{label}</strong>
           {job.detail && <span className="work-text">{job.detail}</span>}

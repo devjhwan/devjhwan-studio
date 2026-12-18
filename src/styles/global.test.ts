@@ -97,3 +97,32 @@ describe('/work list filters', () => {
     expect(css).toContain('--radius-control: 8px;');
   });
 });
+
+describe('/work job pipeline', () => {
+  const desktop = css.slice(css.lastIndexOf('@media (min-width: 768px)'));
+
+  it('shows the timeline instead of the large pipeline and status box below 768px, and only those at 768px and wider', () => {
+    expect(rule('.work-pipeline--large,\n.work-progress .work-status')).toContain('display: none;');
+    expect(desktop).toContain('  .work-pipeline--large,\n  .work-progress .work-status {\n    display: flex;\n  }');
+    expect(desktop).toContain('  .work-steps {\n    display: none;\n  }');
+  });
+
+  it("colours each mark like its dot and tints the current step's row in its tone with the card radius", () => {
+    expect(rule('.work-step--done .work-steps-mark')).toContain('color: var(--color-ok);');
+    expect(rule('.work-step--in-progress .work-steps-mark')).toContain('color: var(--color-progress);');
+    expect(rule('.work-step--failed .work-steps-mark')).toContain('color: var(--color-warning);');
+    expect(rule('.work-steps-mark')).toContain('color: var(--color-muted);');
+    expect(rule('.work-steps li.work-step--in-progress.is-current')).toContain('background: var(--color-progress-soft);');
+    expect(rule('.work-steps li.work-step--failed.is-current')).toContain('background: var(--color-warning-soft);');
+    expect(rule('.work-steps li')).toContain('border-radius: var(--radius-card);');
+  });
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('keeps muted detail text readable on a current row in %s mode', (_, mode) => {
+    for (const soft of ['color-progress-soft', 'color-warning-soft']) {
+      expect(contrast(mode['color-muted'], mode[soft]), soft).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

@@ -543,6 +543,84 @@ main {
   height: var(--space-5);
 }
 
+/*
+ * Below 768px a job's large pipeline and status box give way to a vertical
+ * timeline: a row per step with its dot, name and mark, dots joined by lines.
+ * The current step's row is tinted and holds the job's detail.
+ */
+.work-pipeline--large,
+.work-progress .work-status {
+  display: none;
+}
+
+.work-steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-5) 1fr auto;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  line-height: var(--space-5);
+}
+
+.work-steps .work-dot {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* The line from a dot down to the next one; green when that step is done, as in the large pipeline. */
+.work-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-2) + var(--space-5));
+  bottom: calc(-1 * var(--space-2));
+  left: calc(var(--space-3) + (var(--space-5) - var(--mark-width)) / 2);
+  width: var(--mark-width);
+  background: var(--color-line);
+}
+
+.work-steps li:has(+ .work-step--done)::after {
+  background: var(--color-ok);
+}
+
+.work-steps-mark {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: right;
+}
+
+.work-step--done .work-steps-mark {
+  color: var(--color-ok);
+}
+
+.work-step--in-progress .work-steps-mark {
+  color: var(--color-progress);
+}
+
+.work-step--failed .work-steps-mark {
+  color: var(--color-warning);
+}
+
+.work-steps li.work-step--in-progress.is-current {
+  background: var(--color-progress-soft);
+}
+
+.work-steps li.work-step--failed.is-current {
+  background: var(--color-warning-soft);
+}
+
+.work-steps li .work-text {
+  grid-column: 2 / -1;
+  margin: var(--space-1) 0 0;
+  line-height: var(--line-height-body);
+}
+
 .work-list,
 .work-sublist {
   margin: 0;
@@ -1146,5 +1224,14 @@ main {
 
   .work-filters form {
     flex-grow: 1;
+  }
+
+  .work-pipeline--large,
+  .work-progress .work-status {
+    display: flex;
+  }
+
+  .work-steps {
+    display: none;
   }
 }
