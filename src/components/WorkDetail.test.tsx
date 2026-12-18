@@ -7,7 +7,9 @@ import { formatTime, type PageTarget } from './WorkParts';
 
 const text = (html: string) =>
   html.replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-const BARE_NUMBER = /(?<!(job|issue|PR) )#\d/;
+/** A number without its kind; a row's "#n" on line 2 and its "Parent #n" or "Issue #n" have theirs on the row. */
+const BARE_NUMBER = /(?<!(job|issue|PR|Parent|Issue) )#\d/;
+const ROW_NUMBER = /<span class="work-row-number">#\d+<\/span>/g;
 const AT = '2026-12-17T09:00:00Z';
 const STUDIO: Project = { id: 'studio', name: 'Studio site', repo: 'devjhwan/devjhwan-studio', description: '', qa: false };
 
@@ -234,7 +236,7 @@ describe('job detail', () => {
   });
 
   it('writes every number as job #n or issue #n', () => {
-    expect(text(html)).not.toMatch(BARE_NUMBER);
+    expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
   });
 });
 
@@ -319,10 +321,12 @@ describe('issue detail', () => {
     expect(headings(render15({ issue: { ...data.issue, body: '' } }))).toEqual(['Jobs', 'Child issues', 'Jobs']);
   });
 
-  it('lists child issues open first with a count, "issue #n", title and pill', () => {
+  it('lists child issues open first with a count, title, pill, "#n" and project', () => {
     const children = between(html, '<h3>Child issues</h3>', '<h3>Jobs</h3><span class="work-meta">5</span>');
-    expect(text(children)).toBe('Child issues2issue #21 Open childOpenissue #20 Closed childClosed');
-    expect(children).toContain('<span class="work-meta">issue #21</span> <a class="work-row-link" href="/work/issues/21">Open child</a>');
+    expect(text(children)).toBe('Child issues2issue #21 Open childOpen#21studioissue #20 Closed childClosed#20studio');
+    expect(children).toContain(
+      '<a class="work-row-link" href="/work/issues/21"><span class="visually-hidden">issue #21 </span>Open child</a><span class="work-pill work-pill--open">Open</span>',
+    );
     expect(children).toContain('work-pill--neutral">Closed');
   });
 
@@ -336,11 +340,12 @@ describe('issue detail', () => {
     expect(t.indexOf('Now')).toBeLessThan(t.indexOf('Waiting'));
     expect(t.indexOf('Waiting')).toBeLessThan(t.indexOf('Old'));
     expect(t).toContain('Dropped');
-    expect(t).toMatch(/NowIn progressjob #3 · mao · [\d-]+ [\d:]+/);
+    expect(jobs).toMatch(/Now<\/a><span class="work-pill work-pill--progress">In progress<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#3<\/span><span class="work-tag">mao<\/span><time /);
+    expect(jobs).not.toContain('Issue #');
     expect(jobs.match(/class="work-pipeline"/g)).toHaveLength(5);
     expect(jobs).toContain('aria-label="Implement done, CI done, QA in progress, Staged not started, Released not started"');
     expect(jobs).toContain('aria-label="Implement done, CI done, Staged done, Released in progress"');
-    expect(t).not.toMatch(BARE_NUMBER);
+    expect(text(jobs.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
   });
 });
 
@@ -380,11 +385,12 @@ describe('project detail', () => {
     expect(t.indexOf('job #32 Stuck')).toBeLessThan(t.indexOf('job #31 Mine'));
     expect(t).not.toContain('Elsewhere');
     expect(t).toContain('issue #5 Shared issue');
-    expect(t).toContain('studio, mao · 1 in progress, 1 queued');
+    expect(html).toContain('<span class="work-tag">studio</span><span class="work-tag">mao</span><span>1 in progress, 1 queued</span>');
+    expect(html).toMatch(/Mine<\/a><span class="work-pill work-pill--neutral">Queued<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#31<\/span><span class="work-tag">studio<\/span><span>Issue #5<\/span><time /);
     const finished = /<h3>Released or cancelled<\/h3>(.*?)<\/section>/.exec(html)?.[1] ?? '';
     expect(finished.match(/<li/g)).toHaveLength(10);
     expect(text(finished).startsWith('job #200 Newest')).toBe(true);
-    expect(t).not.toMatch(BARE_NUMBER);
+    expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
   });
 
   it('says "Nothing to release" without staged jobs', () => {

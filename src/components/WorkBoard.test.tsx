@@ -8,7 +8,9 @@ import { formatTime } from './WorkParts';
 const EMPTY: WorkData = { jobs: [], issues: [], projects: [] };
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'").replaceAll('&gt;', '>');
 /** A number written as "#n" without "job", "issue" or "PR" before it. */
-const BARE_NUMBER = /(?<!(job|issue|PR) )#\d/;
+/** A number without its kind; a row's "#n" on line 2 and its "Parent #n" or "Issue #n" have theirs on the row. */
+const BARE_NUMBER = /(?<!(job|issue|PR|Parent|Issue) )#\d/;
+const ROW_NUMBER = /<span class="work-row-number">#\d+<\/span>/g;
 
 function job(fields: Partial<Job>): Job {
   return {
@@ -46,12 +48,15 @@ describe('WorkView', () => {
     expect(html).toContain('href="https://github.com/devjhwan/devjhwan-studio/pull/9"');
     expect(text(html)).toContain('job #5 Header');
     expect(text(html)).toContain('issue #3 Work screen');
-    expect(text(html)).toContain('studio, mao · 1 in progress · ↳ issue #2');
-    expect(text(html)).toMatch(/Broken.*job #6 · studio · [\d-]+ [\d:]+/);
-    expect(text(html)).toMatch(/Linked.*job #7 · issue #3 · studio · [\d-]+ [\d:]+/);
+    expect(html).toContain(
+      '<p class="work-row-meta"><span class="work-row-number">#3</span><span class="work-tag">studio</span><span class="work-tag">mao</span><span>Parent #2</span><span>1 in progress</span></p>',
+    );
+    expect(html).toMatch(/Broken<\/a><span class="work-pill work-pill--blocked">Blocked<\/span><\/div><p class="work-row-meta"><span class="work-row-number">#6<\/span><span class="work-tag">studio<\/span><time /);
+    expect(html).toMatch(/Linked<\/a>.*?<span class="work-row-number">#7<\/span><span class="work-tag">studio<\/span><span>Issue #3<\/span><time /);
+    expect(html).toContain('<span class="visually-hidden">job </span><span class="work-row-number">#5</span> Header');
     expect(html).toContain('href="/work/jobs/5"');
     expect(html).toContain('href="/work/issues/3"');
-    expect(text(html)).not.toMatch(BARE_NUMBER);
+    expect(text(html.replace(ROW_NUMBER, ''))).not.toMatch(BARE_NUMBER);
     expect(html).toContain('<span class="work-pill work-pill--blocked">Blocked</span>');
     expect(html).toContain('<span class="work-pill work-pill--progress">In progress</span>');
     expect(text(html)).toContain('tests failed');

@@ -38,10 +38,6 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="work-empty">{children}</p>;
 }
 
-export function Label({ label }: { label: StateLabel | 'Open' | 'Closed' }) {
-  return <span className={label === 'Blocked' ? 'work-label work-label--blocked' : 'work-label'}>{label}</span>;
-}
-
 export type Tone = 'blocked' | 'progress' | 'ok' | 'open' | 'neutral';
 
 /** The colour of each label's pill: Blocked red, In progress yellow, Staged and Released green, Open blue, others grey. */
@@ -120,19 +116,53 @@ function RowPipeline({ job, qa }: { job: Job; qa: boolean }) {
   );
 }
 
-/** A job row with its pill, "job #n" line, a Blocked job's reason and its small pipeline. */
+/**
+ * Line 1 of a job or issue row: the title as the row link, and the state's
+ * pill at its right end when the row shows one. The link's accessible name
+ * starts with "job #n" or "issue #n".
+ */
+function RowHead({ target, title, label }: { target: Target; title: string; label?: StateLabel | 'Open' | 'Closed' }) {
+  return (
+    <div className="work-row-head">
+      <RowLink target={target}>
+        <span className="visually-hidden">{nameOf(target)} </span>
+        {title}
+      </RowLink>
+      {label && <Pill label={label} />}
+    </div>
+  );
+}
+
+/**
+ * Line 2 of a job or issue row, each item apart: the number, each project as
+ * a tag, then the linked item, time and summary when given.
+ */
+function RowMeta({ id, projects, link, at, summary }: { id: number; projects: string[]; link?: string; at?: string; summary?: string }) {
+  return (
+    <p className="work-row-meta">
+      <span className="work-row-number">#{id}</span>
+      {projects.map((project) => (
+        <span key={project} className="work-tag">
+          {project}
+        </span>
+      ))}
+      {link && <span>{link}</span>}
+      {at && <Time at={at} />}
+      {summary && <span>{summary}</span>}
+    </p>
+  );
+}
+
+/** "Issue #n" for a job linked to an issue, when the row shows it. */
+const issueOf = (job: Job, showIssue: boolean) => (showIssue && job.issue_id !== null ? `Issue #${job.issue_id}` : undefined);
+
+/** A job row with its title and pill, its meta line, a Blocked job's reason and its small pipeline. */
 export function JobCard({ row, qa, showIssue = true }: { row: JobRow; qa: boolean; showIssue?: boolean }) {
   const { job, label, reason } = row;
   return (
     <li className="work-row">
-      <div className="work-row-head">
-        <RowLink target={{ kind: 'job', id: String(job.id) }}>{job.title}</RowLink>
-        <Pill label={label} />
-      </div>
-      <p className="work-meta">
-        job #{job.id}
-        {showIssue && job.issue_id !== null && ` · issue #${job.issue_id}`} · {job.project_id} · <Time at={job.updated_at} />
-      </p>
+      <RowHead target={{ kind: 'job', id: String(job.id) }} title={job.title} label={label} />
+      <RowMeta id={job.id} projects={[job.project_id]} link={issueOf(job, showIssue)} at={job.updated_at} />
       {reason && <p className="work-meta">{reason}</p>}
       <RowPipeline job={job} qa={qa} />
     </li>
@@ -188,16 +218,8 @@ export function JobItem({ row, showIssue = true }: { row: JobRow; showIssue?: bo
   const { job, label, reason } = row;
   return (
     <li className="work-row">
-      <div className="work-row-head">
-        <RowLink target={{ kind: 'job', id: String(job.id) }}>
-          job #{job.id} {job.title}
-        </RowLink>
-        <Label label={label} />
-      </div>
-      <p className="work-meta">
-        {job.project_id} · <Time at={job.updated_at} />
-        {showIssue && job.issue_id !== null && ` · issue #${job.issue_id}`}
-      </p>
+      <RowHead target={{ kind: 'job', id: String(job.id) }} title={job.title} label={label} />
+      <RowMeta id={job.id} projects={[job.project_id]} link={issueOf(job, showIssue)} at={job.updated_at} />
       {reason && <p className="work-meta">{reason}</p>}
     </li>
   );
@@ -214,37 +236,45 @@ export function JobList({ rows, empty, showIssue }: { rows: JobRow[]; empty: str
   );
 }
 
+/** An issue row: its title (and state pill with `showState`), number, projects, parent and the summary of its jobs. */
+export function IssueItem({ issue, summary, showState = false }: IssueRow & { showState?: boolean }) {
+  return (
+    <li className="work-row">
+      <RowHead
+        target={{ kind: 'issue', id: String(issue.id) }}
+        title={issue.title}
+        label={showState ? (issue.state === 'open' ? 'Open' : 'Closed') : undefined}
+      />
+      <RowMeta
+        id={issue.id}
+        projects={issue.project_ids}
+        link={issue.parent_id === null ? undefined : `Parent #${issue.parent_id}`}
+        summary={summary}
+      />
+    </li>
+  );
+}
+
 export function IssueList({ rows, empty, showState = false }: { rows: IssueRow[]; empty: string; showState?: boolean }) {
   if (rows.length === 0) return <Empty>{empty}</Empty>;
   return (
     <ul className="work-list">
-      {rows.map(({ issue, summary }) => (
-        <li key={issue.id} className="work-row">
-          <div className="work-row-head">
-            <RowLink target={{ kind: 'issue', id: String(issue.id) }}>
-              issue #{issue.id} {issue.title}
-            </RowLink>
-            {showState && <Label label={issue.state === 'open' ? 'Open' : 'Closed'} />}
-          </div>
-          <p className="work-meta">
-            {issue.project_ids.join(', ')}
-            {summary && ` · ${summary}`}
-            {issue.parent_id !== null && ` · ↳ issue #${issue.parent_id}`}
-          </p>
-        </li>
+      {rows.map((row) => (
+        <IssueItem key={row.issue.id} {...row} showState={showState} />
       ))}
     </ul>
   );
 }
 
-/** A release PR link with its staged jobs. */
+/** A release PR link with its staged jobs, each as "#n" and its title. */
 export function ReleaseJobs({ row }: { row: ReleaseRow }) {
   return (
     <ul className="work-sublist">
       {row.jobs.map((job) => (
         <li key={job.id} className="work-row">
           <RowLink target={{ kind: 'job', id: String(job.id) }}>
-            job #{job.id} {job.title}
+            <span className="visually-hidden">job </span>
+            <span className="work-row-number">#{job.id}</span> {job.title}
           </RowLink>
         </li>
       ))}
