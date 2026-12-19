@@ -32,12 +32,18 @@ function useList<T>(path: 'jobs' | 'issues', query: Record<string, string>) {
   return { state, projects: projects.current };
 }
 
-function ProjectFilter({ value, projects, onChange }: { value: string; projects: Project[]; onChange: (id: string) => void }) {
+/** The project select of the lists and the Stats screen; `all` names the option for every project. */
+export function ProjectFilter({ value, projects, onChange, all = 'All' }: {
+  value: string;
+  projects: Project[];
+  onChange: (id: string) => void;
+  all?: string;
+}) {
   return (
     <label className="work-filter">
       <span>Project</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">All</option>
+        <option value="">{all}</option>
         {projects.map((project) => (
           <option key={project.id} value={project.id}>
             {project.id}

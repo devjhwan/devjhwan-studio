@@ -44,6 +44,14 @@
   --color-accent-hover: #1a52a6;
   /* Behind the /work popup panel. */
   --color-backdrop: rgb(0 0 0 / 0.45);
+  /*
+   * /work chart series, in this order. Fills only: text stays in the text
+   * colours, and orange and aqua are under 3:1 on white, so every chart also
+   * has a legend, tooltips and a table view.
+   */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
 
   /* Spacing: a 4px unit, eight steps. */
   --space-1: 4px;
@@ -119,6 +127,13 @@
   --radius-panel: 16px;
   --radius-pill: 999px;
 
+  /* /work charts: the plot height (HEIGHT in StatsChart.tsx), axis text, legend swatches and the tooltip above the bars. */
+  --height-chart: 220px;
+  --font-size-chart: 12px;
+  --radius-swatch: 2px;
+  --layer-tooltip: 5;
+  --shadow-tooltip: 0 4px 12px rgb(0 0 0 / 0.16);
+
   /* The /work panel: above the page, and how long it takes to slide in or out. */
   --layer-panel: 10;
   --duration-slide: 200ms;
@@ -147,6 +162,9 @@
     --color-button-press: #40464e;
     --color-accent-hover: #9cc3ff;
     --color-backdrop: rgb(0 0 0 / 0.65);
+    --color-series-1: #338ced;
+    --color-series-2: #e76624;
+    --color-series-3: #00a888;
   }
 }
 
@@ -1767,6 +1785,203 @@ main {
   color: var(--color-muted);
 }
 
+/* /work/stats: Jobs and Cost side by side from 768px, Time below at full width. */
+.work-stats-filters .segmented {
+  margin-bottom: 0;
+}
+
+.work-stats-charts {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.work-project-stats {
+  margin-top: var(--space-5);
+}
+
+.work-chart {
+  min-width: 0;
+}
+
+.work-chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.work-chart-head h2 {
+  margin-bottom: 0;
+}
+
+.work-chart-head .work-meta {
+  margin: 0;
+}
+
+.work-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0;
+  padding: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  list-style: none;
+}
+
+.work-chart-legend li,
+.work-chart-tooltip dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.work-chart-swatch {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-swatch);
+}
+
+.work-chart-series-1 {
+  background: var(--color-series-1);
+  fill: var(--color-series-1);
+}
+
+.work-chart-series-2 {
+  background: var(--color-series-2);
+  fill: var(--color-series-2);
+}
+
+.work-chart-series-3 {
+  background: var(--color-series-3);
+  fill: var(--color-series-3);
+}
+
+.work-chart-plot {
+  position: relative;
+  min-width: 0;
+  min-height: var(--height-chart);
+}
+
+.work-chart-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.work-chart-text {
+  fill: var(--color-muted);
+  font-size: var(--font-size-chart);
+}
+
+.work-chart-grid {
+  stroke: var(--color-line);
+  stroke-width: var(--line-width);
+}
+
+.work-chart-highlight {
+  fill: var(--color-neutral-soft);
+}
+
+.work-chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* The tooltip sits beside the hovered column, on the side with more room. */
+.work-chart-tooltip-anchor {
+  position: absolute;
+  top: 0;
+  z-index: var(--layer-tooltip);
+  width: 0;
+  pointer-events: none;
+}
+
+.work-chart-tooltip {
+  position: absolute;
+  top: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.work-chart-tooltip.is-right {
+  left: var(--space-3);
+}
+
+.work-chart-tooltip.is-left {
+  right: var(--space-3);
+}
+
+.work-chart-tooltip-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.work-chart-tooltip dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.work-chart-tooltip dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.work-chart-tooltip dt {
+  color: var(--color-muted);
+}
+
+.work-chart-tooltip dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-chart-tooltip-total {
+  padding-top: var(--space-1);
+  border-top: var(--line-width) solid var(--color-line);
+}
+
+.work-chart-table {
+  overflow-x: auto;
+}
+
+.work-chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+}
+
+.work-chart-table th,
+.work-chart-table td {
+  padding: var(--space-1);
+  border-bottom: var(--line-width) solid var(--color-line);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-chart-table th:first-child {
+  text-align: left;
+}
+
+.work-chart-table thead th {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.work-chart-table tbody th {
+  font-weight: 400;
+  white-space: normal;
+}
+
 @media (min-width: 768px) {
   :root {
     --font-size-h1: 40px;
@@ -1783,6 +1998,14 @@ main {
 
   .work-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-stats-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .work-chart--wide {
+    grid-column: 1 / -1;
   }
 
   .work-project-sections {
