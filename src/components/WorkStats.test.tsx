@@ -76,7 +76,7 @@ const statsCalls = () => api.fetch.mock.calls.map(([url]) => url as string).filt
 describe('WorkStats', () => {
   it('starts on Week for all projects, with the tiles and the Jobs, Cost and Time charts', async () => {
     await show();
-    expect(statsCalls()).toEqual(['/api/work/stats?unit=week', '/api/work/stats?unit=day']);
+    expect(statsCalls()).toEqual(['/api/work/stats?unit=week']);
     expect($('[role="tab"][aria-selected="true"]')!.textContent).toBe('Week');
     expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(['Day', 'Week', 'Month']);
     const select = $('select') as HTMLSelectElement;
@@ -84,7 +84,7 @@ describe('WorkStats', () => {
       ['', 'All projects'], ['studio', 'studio'], ['mao', 'mao'],
     ]);
     expect(tiles()).toEqual([
-      'Cost today | $2.50 | Implement + QA sessions',
+      'Cost this week | $10.00 | Implement + QA sessions',
       'Released this week | 7 | 8 registered',
       'Avg time per job | 30 min | Jobs registered this week',
     ]);
@@ -93,13 +93,13 @@ describe('WorkStats', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('asks for the chosen unit and project, keeping the cost tile on today', async () => {
+  it('asks for the chosen unit and project, with the cost of its current bucket', async () => {
     await show();
     const month = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === 'Month')!;
     await act(async () => month.click());
     await settle();
-    expect(statsCalls().slice(-2)).toEqual(['/api/work/stats?unit=month', '/api/work/stats?unit=day']);
-    expect(tiles()[1]).toBe('Released this month | 19 | 20 registered');
+    expect(statsCalls().slice(-1)).toEqual(['/api/work/stats?unit=month']);
+    expect(tiles().slice(0, 2)).toEqual(['Cost this month | $25.00 | Implement + QA sessions', 'Released this month | 19 | 20 registered']);
     expect($('.work-chart .work-meta')!.textContent).toBe('Last 12 months · Madrid time');
 
     const select = $('select') as HTMLSelectElement;
@@ -108,14 +108,14 @@ describe('WorkStats', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await settle();
-    expect(statsCalls().slice(-2)).toEqual(['/api/work/stats?unit=month&project_id=studio', '/api/work/stats?unit=day&project_id=studio']);
-    expect(tiles()[0]).toBe('Cost today | $1.25 | Implement + QA sessions');
+    expect(statsCalls().slice(-1)).toEqual(['/api/work/stats?unit=month&project_id=studio']);
+    expect(tiles()[0]).toBe('Cost this month | $12.50 | Implement + QA sessions');
 
     const day = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === 'Day')!;
     await act(async () => day.click());
     await settle();
     expect(statsCalls().slice(-1)).toEqual(['/api/work/stats?unit=day&project_id=studio']);
-    expect(tiles()[1]).toBe('Released today | 0 | 1 registered');
+    expect(tiles().slice(0, 2)).toEqual(['Cost today | $1.25 | Implement + QA sessions', 'Released today | 0 | 1 registered']);
   });
 
   it('shows Loading… first and the error banner when the work server is unavailable', async () => {

@@ -191,7 +191,7 @@ describe('panels on the first screen', () => {
     expect(panel()!.className).toBe('work-panel work-panel--side');
     expect($('.work-panel-backdrop')).toBeNull();
     const top = panel()!.querySelector('.work-panel-top')!;
-    expect(top.firstElementChild?.className).toBe('icon-button');
+    expect(top.firstElementChild?.className).toBe('icon-button icon-button--outlined');
     expect(top.firstElementChild?.querySelector('svg')?.dataset.icon).toBe('chevron-right');
     expect(top.firstElementChild?.getAttribute('aria-label')).toBe('Close');
     expect(topLinks(top)).toEqual([['Issue #15', '/work/issues/15'], ['Job #35', '/work/jobs/35']]);
@@ -209,7 +209,7 @@ describe('panels on the first screen', () => {
     expect(panel()!.className).toBe('work-panel work-panel--popup');
     expect($('.work-panel-backdrop')).not.toBeNull();
     const top = panel()!.querySelector('.work-panel-top')!;
-    expect(top.lastElementChild?.className).toBe('icon-button');
+    expect(top.lastElementChild?.className).toBe('icon-button icon-button--outlined');
     expect(top.lastElementChild?.querySelector('svg')?.dataset.icon).toBe('close');
     expect(top.lastElementChild?.getAttribute('aria-label')).toBe('Close');
     expect(topLinks(top)).toEqual([['Issue #15', '/work/issues/15'], ['Job #35', '/work/jobs/35']]);
