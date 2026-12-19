@@ -195,24 +195,15 @@ describe('list pages', () => {
 
 describe('statsLoader', () => {
   const week = { unit: 'week', buckets: [] };
-  const day = { unit: 'day', buckets: [] };
   const projects = [{ id: 'studio' }];
 
-  it("loads the unit's stats, today's for the cost tile and the projects, for one project or all", async () => {
-    const { fetch } = fakeApi({ projects }, { 'stats?unit=week&project_id=studio': week, 'stats?unit=day&project_id=studio': day });
-    expect(await statsLoader(fetch as never, 'week', 'studio')()).toEqual({ stats: week, today: day, projects });
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
-      '/api/work/stats?unit=week&project_id=studio', '/api/work/stats?unit=day&project_id=studio', '/api/work/projects',
-    ]);
+  it("loads the unit's stats and the projects, for one project or all", async () => {
+    const { fetch } = fakeApi({ projects }, { 'stats?unit=week&project_id=studio': week });
+    expect(await statsLoader(fetch as never, 'week', 'studio')()).toEqual({ stats: week, projects });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=week&project_id=studio', '/api/work/projects']);
 
-    const all = fakeApi({ projects }, { 'stats?unit=month': week, 'stats?unit=day': day });
+    const all = fakeApi({ projects }, { 'stats?unit=month': week });
     await statsLoader(all.fetch as never, 'month', '')();
-    expect(all.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=month', '/api/work/stats?unit=day', '/api/work/projects']);
-  });
-
-  it('asks for the day stats once when the unit is day', async () => {
-    const { fetch } = fakeApi({ projects }, { 'stats?unit=day': day });
-    expect(await statsLoader(fetch as never, 'day', '')()).toEqual({ stats: day, today: day, projects });
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=day', '/api/work/projects']);
+    expect(all.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/work/stats?unit=month', '/api/work/projects']);
   });
 });

@@ -75,9 +75,9 @@ the address or in storage. Rows open the panel; closing it leaves the list as it
 was.
 
 `/work/stats` charts MAO's `GET /stats`: a Day / Week / Month switch (Week at
-first) and a project select, kept only on the page. Three tiles show today's
-implement + QA cost, the jobs released in the current day, week or month with
-how many were registered, and the average minutes per registered job. Three
+first) and a project select, kept only on the page. Three tiles show the
+implement + QA cost and the jobs released in the current day, week or month,
+with how many were registered, and the average minutes per registered job. Three
 cards chart the last 30 days, 12 weeks or 12 months in Madrid time: Jobs
 (registered and released, side by side), Cost (implement and QA, stacked) and
 Time (waiting, working and QA, stacked, in minutes or hours). Jobs and Cost sit

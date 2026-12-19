@@ -274,20 +274,15 @@ export function listLoader<T>(
   });
 }
 
-/** The Stats screen: the stats of a unit and a project ('' for all), today's for the cost tile, and the projects. */
+/** The Stats screen: the stats of a unit and a project ('' for all), and the projects. */
 export interface StatsData {
   stats: Stats;
-  today: Stats;
   projects: Project[];
 }
 
 export function statsLoader(fetch: typeof globalThis.fetch, unit: Unit, project: string): () => Promise<StatsData | null> {
   return cachedLoader(fetch, async ({ get }) => {
-    const [stats, today, projects] = await Promise.all([
-      get<Stats>(statsUrl(unit, project)),
-      unit === 'day' ? null : get<Stats>(statsUrl('day', project)),
-      get<Project[]>('/api/work/projects'),
-    ]);
-    return { stats, today: today ?? stats, projects };
+    const [stats, projects] = await Promise.all([get<Stats>(statsUrl(unit, project)), get<Project[]>('/api/work/projects')]);
+    return { stats, projects };
   });
 }
