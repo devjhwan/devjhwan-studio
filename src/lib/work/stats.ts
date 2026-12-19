@@ -51,13 +51,12 @@ export interface StatsTile {
 
 const NOW: Record<Unit, string> = { day: 'today', week: 'this week', month: 'this month' };
 
-/** The three tiles: today's cost (from the unit=day stats), then released jobs and the average time of the current bucket. */
-export function statsTiles(stats: Stats, today: Stats): StatsTile[] {
+/** The three tiles: the cost, released jobs and the average time of the current bucket. */
+export function statsTiles(stats: Stats): StatsTile[] {
   const current = last(stats);
   const registered = current?.jobs.registered ?? 0;
-  const todayBucket = last(today);
   return [
-    { label: 'Cost today', value: formatCost(todayBucket ? cost(todayBucket) : 0), note: 'Implement + QA sessions' },
+    { label: `Cost ${NOW[stats.unit]}`, value: formatCost(current ? cost(current) : 0), note: 'Implement + QA sessions' },
     { label: `Released ${NOW[stats.unit]}`, value: String(current?.jobs.released ?? 0), note: `${registered} registered` },
     {
       label: 'Avg time per job',
