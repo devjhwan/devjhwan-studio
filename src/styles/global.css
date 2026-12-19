@@ -1512,6 +1512,10 @@ main {
   color: var(--color-muted);
 }
 
+.icon-button--outlined {
+  border: var(--line-width) solid var(--color-line);
+}
+
 .icon-button-icon {
   width: var(--button-icon);
   height: var(--button-icon);

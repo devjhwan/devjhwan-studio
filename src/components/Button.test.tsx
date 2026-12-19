@@ -42,6 +42,11 @@ describe('IconButton', () => {
     expect(svg.dataset.icon).toBe(icon);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('adds the outlined variant as a class', () => {
+    const button = dom(renderToStaticMarkup(<IconButton icon="close" variant="outlined" aria-label="Close" />));
+    expect(button.className).toBe('icon-button icon-button--outlined');
+  });
 });
 
 describe('the site', () => {
