@@ -59,7 +59,13 @@ interface PanelViewProps {
 export function PanelView({ target, state, wide, closing, onClose, closeRef }: PanelViewProps) {
   const path = pathOf(target, state);
   const close = (
-    <IconButton ref={closeRef} icon={wide ? 'chevron-right' : 'close'} aria-label="Close" onClick={onClose} />
+    <IconButton
+      ref={closeRef}
+      icon={wide ? 'chevron-right' : 'close'}
+      variant="outlined"
+      aria-label="Close"
+      onClick={onClose}
+    />
   );
   return (
     <>
