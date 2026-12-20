@@ -23,12 +23,12 @@ const UNITS: { id: Unit; label: string }[] = [
 export function StatsView({ state }: { state: WorkState<StatsData> }) {
   const banner = state.failed && <Banner lastSuccess={state.lastSuccess} />;
   if (!state.data) return banner || <Empty>Loading…</Empty>;
-  const { stats, today } = state.data;
+  const { stats } = state.data;
   return (
     <>
       {banner}
       <div className="work-tiles">
-        {statsTiles(stats, today).map((tile) => (
+        {statsTiles(stats).map((tile) => (
           <Tile key={tile.label} {...tile} />
         ))}
       </div>

@@ -741,8 +741,24 @@ main {
   gap: var(--space-3);
 }
 
+.work-row-head > * {
+  min-width: 0;
+}
+
 .work-row-head .work-pill {
   flex-shrink: 0;
+}
+
+/*
+ * Titles and other text from MAO in /work rows, cards, headers and details:
+ * a long word with no break wraps inside its box instead of widening the page.
+ */
+.work-list,
+.work-sublist,
+.work-projects,
+.work-detail,
+.work-project-page {
+  overflow-wrap: anywhere;
 }
 
 .work-sublist,
@@ -823,6 +839,7 @@ main {
 /* /work/projects: one card per project; its name links the whole card, the repository link sits above it. */
 .work-projects {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -1510,6 +1527,10 @@ main {
   border-radius: 50%;
   background: none;
   color: var(--color-muted);
+}
+
+.icon-button--outlined {
+  border: var(--line-width) solid var(--color-line);
 }
 
 .icon-button-icon {

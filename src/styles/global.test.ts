@@ -311,3 +311,18 @@ describe('buttons', () => {
     expect(more).toContain('margin-left: auto;');
   });
 });
+
+describe('/work long titles', () => {
+  it('wrap a word with no break in rows, project cards, detail headers and the panel instead of widening the page', () => {
+    expect(rule('.work-list,\n.work-sublist,\n.work-projects,\n.work-detail,\n.work-project-page')).toContain('overflow-wrap: anywhere;');
+  });
+
+  it('let the title in a row or detail header shrink below its longest word beside the pill', () => {
+    expect(rule('.work-row-head > *')).toContain('min-width: 0;');
+    expect(rule('.work-row-head .work-pill')).toContain('flex-shrink: 0;');
+  });
+
+  it('keep a project card no wider than its list', () => {
+    expect(rule('.work-projects')).toContain('grid-template-columns: minmax(0, 1fr);');
+  });
+});

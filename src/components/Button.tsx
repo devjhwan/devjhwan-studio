@@ -34,13 +34,15 @@ export interface IconButtonProps extends NativeProps {
   icon: IconName;
   /** What the button does, read out in place of the icon. */
   'aria-label': string;
+  /** outlined: ringed in the line colour, where the icon alone could be read as part of what is beside it. */
+  variant?: 'outlined';
   ref?: Ref<HTMLButtonElement>;
 }
 
 /** A borderless 36px circle with a thin icon, and a 44px touch target. */
-export function IconButton({ icon, type = 'button', ...props }: IconButtonProps) {
+export function IconButton({ icon, variant, type = 'button', ...props }: IconButtonProps) {
   return (
-    <button {...props} type={type} className="icon-button">
+    <button {...props} type={type} className={`icon-button${variant ? ` icon-button--${variant}` : ''}`}>
       <Icon name={icon} className="icon-button-icon" />
     </button>
   );

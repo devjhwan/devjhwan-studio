@@ -69,30 +69,43 @@ describe('formatting', () => {
 });
 
 describe('statsTiles', () => {
-  const today = stats('day', [bucket('2026-12-17', { cost: [5, 5] }), bucket('2026-12-18', { cost: [1.5, 0.25] })]);
-
-  it("shows today's implement + QA cost, and released and average time of the last bucket of the unit", () => {
-    const week = stats('week', [bucket('2026-12-07', { registered: 9 }), bucket('2026-12-14', { registered: 4, released: 3, minutes: [20, 70, 30] })]);
-    expect(statsTiles(week, today)).toEqual([
-      { label: 'Cost today', value: '$1.75', note: 'Implement + QA sessions' },
+  it('shows the implement + QA cost, released and average time of the last bucket of the unit', () => {
+    const week = stats('week', [
+      bucket('2026-12-07', { registered: 9, cost: [5, 5] }),
+      bucket('2026-12-14', { registered: 4, released: 3, minutes: [20, 70, 30], cost: [1.5, 0.25] }),
+    ]);
+    expect(statsTiles(week)).toEqual([
+      { label: 'Cost this week', value: '$1.75', note: 'Implement + QA sessions' },
       { label: 'Released this week', value: '3', note: '4 registered' },
       { label: 'Avg time per job', value: '30 min', note: 'Jobs registered this week' },
     ]);
   });
 
   it('names the period of the unit and writes the average in hours from 60 minutes', () => {
-    const month = stats('month', [bucket('2026-12-01', { registered: 2, released: 1, minutes: [100, 50, 0] })]);
-    expect(statsTiles(month, today).slice(1).map((tile) => [tile.label, tile.value])).toEqual([
+    const month = stats('month', [
+      bucket('2026-11-01', { cost: [9, 9] }),
+      bucket('2026-12-01', { registered: 2, released: 1, minutes: [100, 50, 0], cost: [12, 3.456] }),
+    ]);
+    expect(statsTiles(month).map((tile) => [tile.label, tile.value])).toEqual([
+      ['Cost this month', '$15.46'],
       ['Released this month', '1'],
       ['Avg time per job', '1.3 h'],
     ]);
-    expect(statsTiles(stats('day', [bucket('2026-12-18', { registered: 1, minutes: [1, 2, 3] })]), today)[1].label).toBe('Released today');
+    const day = stats('day', [bucket('2026-12-17', { cost: [5, 5] }), bucket('2026-12-18', { registered: 1, minutes: [1, 2, 3], cost: [0.5, 0.25] })]);
+    expect(statsTiles(day).slice(0, 2).map((tile) => [tile.label, tile.value])).toEqual([
+      ['Cost today', '$0.75'],
+      ['Released today', '0'],
+    ]);
   });
 
   it('shows "—" as the average when nothing was registered, and zeros without buckets', () => {
     const none = stats('week', [bucket('2026-12-14', { minutes: [30, 0, 0] })]);
-    expect(statsTiles(none, today)[2].value).toBe('—');
-    expect(statsTiles(stats('week', []), stats('day', [])).map((tile) => tile.value)).toEqual(['$0.00', '0', '—']);
+    expect(statsTiles(none)[2].value).toBe('—');
+    expect(statsTiles(stats('week', [])).map((tile) => [tile.label, tile.value])).toEqual([
+      ['Cost this week', '$0.00'],
+      ['Released this week', '0'],
+      ['Avg time per job', '—'],
+    ]);
   });
 });
 
