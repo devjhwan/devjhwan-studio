@@ -1,6 +1,6 @@
 /** Pieces every /work and /demo view shares: the data source, times, the refresh banner, rows and the links that open panels. */
 
-import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type Mark, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
 import { REFRESH_MS, startRefresh, type WorkState } from '../lib/work/refresh';
 import { Icon } from './Icon';
@@ -25,6 +25,21 @@ export const WORK_SOURCE: WorkSource = {
 export const SourceContext = createContext<WorkSource>(WORK_SOURCE);
 
 export const useSource = () => useContext(SourceContext);
+
+const WIDE = '(min-width: 768px)';
+
+/** Whether the window is at least 768px wide, the site's one breakpoint; true when rendered on the server. */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener('change', onChange);
+      return () => query.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

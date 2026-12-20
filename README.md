@@ -39,6 +39,13 @@ A card list on the Overview or a project page taller than 1.25 × 420px
 "Show more" / "Show less" button; keyboard focus on a row below the cut opens
 it. Open cards stay open through the minute refresh until the page reloads.
 
+Below 768px, Active jobs on the Overview and a project page are cards in a
+row that scrolls sideways and snaps to each card, the next one peeking in, all
+as tall as the tallest with the pipeline at the bottom; that card is never
+folded. Previous and Next beside the heading, and the left and right arrow keys
+on the focused row, move one card (without smooth scrolling under a
+reduced-motion preference).
+
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,
 properties, criteria, the request as Markdown (collapsed), runs as cards with their total cost and an

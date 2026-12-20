@@ -326,3 +326,29 @@ describe('/work long titles', () => {
     expect(rule('.work-projects')).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 });
+
+describe('/work Active jobs below 768px', () => {
+  it('scroll the cards sideways in their card, snapping to each, the next one peeking in', () => {
+    const swipe = rule('.work-swipe');
+    expect(swipe).toContain('display: flex;');
+    expect(swipe).toContain('min-width: 0;');
+    expect(swipe).toContain('overflow-x: auto;');
+    expect(swipe).toContain('scroll-snap-type: x mandatory;');
+    const card = rule('.work-list.work-swipe > li');
+    expect(card).toContain('flex: 0 0 85%;');
+    expect(card).toContain('min-width: 0;');
+    expect(card).toContain('scroll-snap-align: start;');
+    expect(card).toContain('border-radius: var(--radius-card);');
+  });
+
+  it('stretch every card to the tallest with its pipeline at the bottom', () => {
+    expect(rule('.work-swipe')).not.toContain('align-items');
+    expect(rule('.work-list.work-swipe > li')).toContain('flex-direction: column;');
+    expect(rule('.work-swipe .work-row-pipeline')).toContain('margin-top: auto;');
+  });
+
+  it('put the heading before Previous and Next, letting the heading shrink', () => {
+    expect(rule('.work-swipe-head')).toContain('display: flex;');
+    expect(rule('.work-swipe-head h2')).toContain('min-width: 0;');
+  });
+});
