@@ -1,9 +1,30 @@
-/** Pieces every /work view shares: times, the refresh banner, rows and the links that open panels. */
+/** Pieces every /work and /demo view shares: the data source, times, the refresh banner, rows and the links that open panels. */
 
 import { createContext, useContext, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { pipeline, pipelineText, stepStatus, type IssueRow, type Job, type JobRow, type Mark, type ReleaseRow, type StateLabel, type Step } from '../lib/work/board';
-import { startRefresh, type WorkState } from '../lib/work/refresh';
+import { REFRESH_MS, startRefresh, type WorkState } from '../lib/work/refresh';
 import { Icon } from './Icon';
+
+/** Where the views load their data and where their links go. */
+export interface WorkSource {
+  /** Answers the /api/work requests of the loaders. */
+  fetch: typeof globalThis.fetch;
+  /** The path every link starts with: /work, or /demo. */
+  base: string;
+  /** How often a view loads again while the tab is visible, in ms. */
+  refreshMs: number;
+}
+
+/** /work: the real /api/work, its links and the minute refresh. */
+export const WORK_SOURCE: WorkSource = {
+  fetch: (input, init) => globalThis.fetch(input, init),
+  base: '/work',
+  refreshMs: REFRESH_MS,
+};
+
+export const SourceContext = createContext<WorkSource>(WORK_SOURCE);
+
+export const useSource = () => useContext(SourceContext);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -211,15 +232,16 @@ export interface PageTarget {
 /** How /work writes a job, issue or project: "job #35", "issue #12", "project studio". */
 export const nameOf = ({ kind, id }: PageTarget) => (kind === 'project' ? `project ${id}` : `${kind} #${id}`);
 
-export const hrefOf = ({ kind, id }: PageTarget) => `/work/${kind}s/${encodeURIComponent(id)}`;
+/** The detail page of a job, issue or project under `base` (/work or /demo). */
+export const hrefOf = (base: string, { kind, id }: PageTarget) => `${base}/${kind}s/${encodeURIComponent(id)}`;
 
-/** The address of one revision of an issue's title and body. */
-export const revisionHref = (issueId: number | string, revision: number) =>
-  `/work/issues/${encodeURIComponent(issueId)}/revisions/${revision}`;
+/** The address of one revision of an issue's title and body under `base`. */
+export const revisionHref = (base: string, issueId: number | string, revision: number) =>
+  `${base}/issues/${encodeURIComponent(issueId)}/revisions/${revision}`;
 
 /** Links to a detail page. */
 export function DetailLink({ target, children }: { target: PageTarget; children?: ReactNode }) {
-  return <a href={hrefOf(target)}>{children ?? nameOf(target)}</a>;
+  return <a href={hrefOf(useSource().base, target)}>{children ?? nameOf(target)}</a>;
 }
 
 /**
@@ -234,13 +256,14 @@ export const PanelContext = createContext<((target: Target) => void) | null>(nul
  */
 export function RowLink({ target, children }: { target: Target; children: ReactNode }) {
   const open = useContext(PanelContext);
+  const { base } = useSource();
   function onClick(event: MouseEvent) {
     if (!open || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     open(target);
   }
   return (
-    <a className="work-row-link" href={hrefOf(target)} onClick={onClick}>
+    <a className="work-row-link" href={hrefOf(base, target)} onClick={onClick}>
       {children}
     </a>
   );
@@ -337,12 +360,16 @@ export function Tile({ href, label, value, note, warning = false }: {
   );
 }
 
-/** Loads with `createLoad` now and every minute while the tab is visible; starts over when `key` changes. */
-export function useRefresh<T>(key: string, createLoad: () => () => Promise<T | null>): WorkState<T> {
+/**
+ * Loads with `createLoad`, given the source's fetch, now and again every
+ * source.refreshMs while the tab is visible; starts over when `key` changes.
+ */
+export function useRefresh<T>(key: string, createLoad: (fetch: WorkSource['fetch']) => () => Promise<T | null>): WorkState<T> {
+  const source = useSource();
   const [state, setState] = useState<WorkState<T>>({ data: null, lastSuccess: null, failed: false });
   useEffect(() => {
     setState({ data: null, lastSuccess: null, failed: false });
-    return startRefresh(createLoad(), setState, document);
-  }, [key]);
+    return startRefresh(createLoad(source.fetch), setState, document, source.refreshMs);
+  }, [key, source]);
   return state;
 }

@@ -1,0 +1,15 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import { DemoBar, DemoView } from '../../../../../components/Demo';
+
+// Rendered on request like its /work page; the page is only the shell and React builds the revision from the simulation.
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const rev = Astro.params.rev ?? '';
+---
+
+<Layout title={`issue #${id} revision`} width="wide" heading={false}>
+  <DemoBar client:load slot="before" />
+  <DemoView client:load view="revision" id={id} rev={rev} />
+</Layout>

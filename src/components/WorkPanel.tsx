@@ -8,7 +8,7 @@ import { MISSING, type IssueData, type JobData } from '../lib/work/load';
 import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { DetailView, useDetail, type DetailState } from './WorkDetail';
-import { PanelContext, hrefOf, type PageTarget, type Target } from './WorkParts';
+import { PanelContext, hrefOf, useSource, type PageTarget, type Target } from './WorkParts';
 
 /** How long the panel takes to slide out; the same as --duration-slide in global.css. */
 export const SLIDE_MS = 200;
@@ -40,7 +40,7 @@ export function pathOf(target: Target, state: DetailState): PageTarget[] {
 /** A part of the path as a chip: "Issue #26"; the last is the current place. */
 function PathChip({ part, current }: { part: PageTarget; current: boolean }) {
   return (
-    <a className="work-panel-path-chip" href={hrefOf(part)} aria-current={current ? 'page' : undefined}>
+    <a className="work-panel-path-chip" href={hrefOf(useSource().base, part)} aria-current={current ? 'page' : undefined}>
       {part.kind[0].toUpperCase() + part.kind.slice(1)} <span className="work-panel-path-number">#{part.id}</span>
     </a>
   );

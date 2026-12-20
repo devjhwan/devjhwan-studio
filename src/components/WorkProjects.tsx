@@ -3,7 +3,7 @@
 import { projectCards, type ProjectCard } from '../lib/work/board';
 import { createLoader, type WorkData } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
-import { Banner, Empty, hrefOf, useRefresh, type Tone } from './WorkParts';
+import { Banner, Empty, hrefOf, useRefresh, useSource, type Tone } from './WorkParts';
 
 /** The count tags of a card, in order, with their pill colours. */
 const COUNTS: [keyof Omit<ProjectCard, 'project'>, string, Tone][] = [
@@ -16,10 +16,11 @@ const COUNTS: [keyof Omit<ProjectCard, 'project'>, string, Tone][] = [
 function Card({ card }: { card: ProjectCard }) {
   const { project } = card;
   const counts = COUNTS.filter(([key]) => card[key] > 0);
+  const { base } = useSource();
   return (
     <li className="work-card work-row work-project">
       <div className="work-row-head">
-        <a className="work-row-link" href={hrefOf({ kind: 'project', id: project.id })}>
+        <a className="work-row-link" href={hrefOf(base, { kind: 'project', id: project.id })}>
           {project.name}
         </a>
         <a className="work-project-repo" href={`https://github.com/${project.repo}`}>
@@ -67,8 +68,8 @@ export function ProjectsView({ state }: { state: WorkState<WorkData> }) {
   );
 }
 
-/** /work/projects, loaded in the browser and refreshed every minute while the tab is visible. */
+/** The projects screen, loaded in the browser and refreshed while the tab is visible. */
 export default function WorkProjects() {
-  const state = useRefresh('projects', () => createLoader(fetch.bind(globalThis)));
+  const state = useRefresh('projects', createLoader);
   return <ProjectsView state={state} />;
 }

@@ -26,7 +26,7 @@ const JOB_STATES = ['queued', 'running', 'checking', 'staged', 'released', 'fail
 /** Loads one page with `query` and refreshes it; the project options outlive a reload for new filters. */
 function useList<T>(path: 'jobs' | 'issues', query: Record<string, string>) {
   const key = `${path}?${new URLSearchParams(query)}`;
-  const state = useRefresh(key, () => listLoader<T>(fetch.bind(globalThis), path, query));
+  const state = useRefresh(key, (fetch) => listLoader<T>(fetch, path, query));
   const projects = useRef<Project[]>([]);
   if (state.data) projects.current = state.data.projects;
   return { state, projects: projects.current };

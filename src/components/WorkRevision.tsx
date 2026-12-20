@@ -108,9 +108,9 @@ export function RevisionView({ issueId, data }: { issueId: string; data: Revisio
   );
 }
 
-/** The page: loads the revision now and every minute while the tab is visible. */
+/** The page: loads the revision now and again while the tab is visible. */
 export default function WorkRevisionPage({ id, rev }: { id: string; rev: string }) {
-  const state = useRefresh(`issue/${id}/revisions/${rev}`, () => revisionLoader(fetch.bind(globalThis), id, rev));
+  const state = useRefresh(`issue/${id}/revisions/${rev}`, (fetch) => revisionLoader(fetch, id, rev));
   const banner = state.failed && <Banner lastSuccess={state.lastSuccess} />;
   const { data } = state;
   if (!data) return banner || <Empty>Loading…</Empty>;

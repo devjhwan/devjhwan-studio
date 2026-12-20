@@ -1,0 +1,14 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { DemoBar, DemoView } from '../../../components/Demo';
+
+// Rendered on request like its /work page; the page is only the shell and React builds the issue from the simulation.
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+---
+
+<Layout title={`issue #${id}`} width="wide">
+  <DemoBar client:load slot="before" />
+  <DemoView client:load view="detail" kind="issue" id={id} />
+</Layout>
