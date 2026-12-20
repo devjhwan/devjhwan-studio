@@ -3,29 +3,15 @@
  * right at 768px and wider, as a popup below.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MISSING, type IssueData, type JobData } from '../lib/work/load';
 import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { DetailView, useDetail, type DetailState } from './WorkDetail';
-import { PanelContext, hrefOf, useSource, type PageTarget, type Target } from './WorkParts';
+import { PanelContext, hrefOf, useSource, useWide, type PageTarget, type Target } from './WorkParts';
 
 /** How long the panel takes to slide out; the same as --duration-slide in global.css. */
 export const SLIDE_MS = 200;
-
-const WIDE = '(min-width: 768px)';
-
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(WIDE);
-      query.addEventListener('change', onChange);
-      return () => query.removeEventListener('change', onChange);
-    },
-    () => window.matchMedia(WIDE).matches,
-    () => true,
-  );
-}
 
 /** The path at the top of a panel: the direct issue or parent issue, if any, then the job or issue itself. */
 export function pathOf(target: Target, state: DetailState): PageTarget[] {

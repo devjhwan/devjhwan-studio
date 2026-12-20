@@ -2,6 +2,7 @@
 
 const PATHS = {
   close: 'M6 6l12 12M18 6 6 18',
+  'chevron-left': 'm15 6-6 6 6 6',
   'chevron-right': 'm9 6 6 6-6 6',
   check: 'm5 12.5 4.5 4.5L19 7.5',
   exclamation: 'M12 6.5v7M12 17.5v.01',

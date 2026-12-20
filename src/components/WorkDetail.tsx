@@ -63,6 +63,7 @@ import {
   useSource,
   type PageTarget,
 } from './WorkParts';
+import { ActiveJobs } from './ActiveJobs';
 import { Button } from './Button';
 import { CardFold } from './CardFold';
 import { Markdown } from './Markdown';
@@ -475,20 +476,7 @@ export function ProjectView({ data }: { data: ProjectData }) {
           </CardFold>
         </section>
 
-        <section className="work-card work-project-active" aria-labelledby="project-active">
-          <h2 id="project-active">Active jobs</h2>
-          <CardFold>
-            {active.length === 0 ? (
-              <Empty>No active jobs</Empty>
-            ) : (
-              <ul className="work-list">
-                {active.map((row) => (
-                  <JobCard key={row.job.id} row={row} qa={project.qa} />
-                ))}
-              </ul>
-            )}
-          </CardFold>
-        </section>
+        <ActiveJobs id="project-active" className="work-card work-project-active" rows={active} qa={() => project.qa} />
 
         <section className="work-card work-project-issues" aria-labelledby="project-issues">
           <h2 id="project-issues">Open issues</h2>

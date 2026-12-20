@@ -836,6 +836,50 @@ main {
   text-decoration: underline;
 }
 
+/*
+ * Active jobs below 768px (ActiveJobs.tsx): the rows as cards in a row that
+ * scrolls sideways and snaps to each card, the next card peeking in at the
+ * right, with Previous and Next beside the heading. Every card is as tall as
+ * the tallest, its pipeline at the bottom.
+ */
+.work-swipe-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.work-swipe-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.work-swipe {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.work-list.work-swipe > li {
+  display: flex;
+  flex: 0 0 85%;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  scroll-snap-align: start;
+}
+
+.work-swipe .work-row-pipeline {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
 /* /work/projects: one card per project; its name links the whole card, the repository link sits above it. */
 .work-projects {
   display: grid;
