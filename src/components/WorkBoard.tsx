@@ -72,9 +72,9 @@ export function WorkView({ state }: { state: WorkState<WorkData> }) {
   );
 }
 
-/** /work's lists, loaded in the browser and refreshed every minute while the tab is visible. */
+/** The Overview's lists, loaded in the browser and refreshed while the tab is visible. */
 export default function WorkBoard() {
-  const state = useRefresh('board', () => createLoader(fetch.bind(globalThis)));
+  const state = useRefresh('board', createLoader);
   return (
     <WorkPanelHost>
       <WorkView state={state} />

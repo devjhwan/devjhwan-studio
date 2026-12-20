@@ -41,11 +41,11 @@ export function StatsView({ state }: { state: WorkState<StatsData> }) {
   );
 }
 
-/** /work/stats, loaded in the browser and refreshed every minute while the tab is visible. */
+/** The Stats screen, loaded in the browser and refreshed while the tab is visible. */
 export default function WorkStats() {
   const [unit, setUnit] = useState<Unit>('week');
   const [project, setProject] = useState('');
-  const state = useRefresh(`stats?${unit}&${project}`, () => statsLoader(fetch.bind(globalThis), unit, project));
+  const state = useRefresh(`stats?${unit}&${project}`, (fetch) => statsLoader(fetch, unit, project));
   // The project options outlive a reload for new filters.
   const projects = useRef<Project[]>([]);
   if (state.data) projects.current = state.data.projects;

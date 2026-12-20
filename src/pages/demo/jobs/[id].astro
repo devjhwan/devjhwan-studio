@@ -1,0 +1,14 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { DemoBar, DemoView } from '../../../components/Demo';
+
+// Rendered on request like its /work page; the page is only the shell and React builds the job from the simulation.
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+---
+
+<Layout title={`job #${id}`} width="wide">
+  <DemoBar client:load slot="before" />
+  <DemoView client:load view="detail" kind="job" id={id} />
+</Layout>

@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import Nav from './Nav';
 
 describe('Nav', () => {
-  it('links to Profile, Projects and Blog in order, and not to Work', () => {
+  it('links to Profile, Projects, Blog and Demo in order, and not to Work', () => {
     const html = renderToStaticMarkup(<Nav currentPath="/" />);
     const links = [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
     expect(links).toEqual([
       ['/', 'Profile'],
       ['/projects', 'Projects'],
       ['/blog', 'Blog'],
+      ['/demo', 'Demo'],
     ]);
     expect(html).not.toContain('Work');
   });
