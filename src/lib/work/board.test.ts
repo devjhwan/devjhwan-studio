@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeRows,
   buildColumns,
   childIssues,
   actionText,
@@ -137,7 +138,7 @@ describe('Open issues', () => {
 });
 
 describe('Active jobs', () => {
-  it('lists every In progress, Queued or Blocked job, linked or not: Blocked, In progress, Queued, newest first within each', () => {
+  it('lists every In progress, Queued or Blocked job, linked or not: Blocked, In progress, Queued, each by id', () => {
     const jobs = [
       job({ id: 1, state: 'queued', updated_at: '2026-12-01T00:00:00Z' }),
       job({ id: 2, state: 'queued', updated_at: '2026-12-04T00:00:00Z' }),
@@ -151,13 +152,43 @@ describe('Active jobs', () => {
     ];
     const rows = buildColumns(jobs, [], projects).active;
     expect(rows.map((r) => [r.job.id, r.label, r.reason])).toEqual([
-      [5, 'Blocked', 'needs a person: review'],
       [4, 'Blocked', 'tests failed'],
+      [5, 'Blocked', 'needs a person: review'],
       [3, 'In progress', null],
       [6, 'In progress', null],
-      [2, 'Queued', null],
       [1, 'Queued', null],
+      [2, 'Queued', null],
     ]);
+  });
+
+  it('keeps the order when jobs are updated', () => {
+    const jobs = (newest: number) =>
+      [11, 12, 13].map((id) => job({ id, state: 'running', updated_at: id === newest ? '2026-12-05T00:00:00Z' : '2026-12-01T00:00:00Z' }));
+    expect(activeRows(jobs(13)).map((r) => r.job.id)).toEqual([11, 12, 13]);
+    expect(activeRows(jobs(11)).map((r) => r.job.id)).toEqual([11, 12, 13]);
+  });
+
+  it('lists queued jobs MAO can start (depends all staged or released) before those still waiting for a dependency, each by id', () => {
+    const jobs = [
+      job({ id: 20, state: 'staged' }),
+      job({ id: 21, state: 'released' }),
+      job({ id: 22, state: 'running' }),
+      job({ id: 30, state: 'queued', depends: [22] }),
+      job({ id: 31, state: 'queued', depends: [20, 21] }),
+      job({ id: 32, state: 'queued', depends: [99] }),
+      job({ id: 33, state: 'queued', depends: [] }),
+      job({ id: 34, state: 'queued' }),
+      job({ id: 35, state: 'queued', depends: [20, 22] }),
+    ];
+    expect(activeRows(jobs).map((r) => r.job.id)).toEqual([22, 31, 33, 34, 30, 32, 35]);
+  });
+
+  it('looks dependencies up in `known`, not only in the listed jobs', () => {
+    const staged = job({ id: 40, state: 'staged' });
+    const waiting = job({ id: 41, state: 'queued', depends: [40] });
+    const ready = job({ id: 42, state: 'queued' });
+    expect(activeRows([waiting, ready]).map((r) => r.job.id)).toEqual([42, 41]);
+    expect(activeRows([waiting, ready], [waiting, ready, staged]).map((r) => r.job.id)).toEqual([41, 42]);
   });
 });
 

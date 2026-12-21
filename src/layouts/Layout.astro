@@ -26,6 +26,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
   <body class:list={['page', { 'page--wide': width === 'wide' }]}>
     <Header currentPath={currentPath} />
     <main>
+      <slot name="before" />
       {heading && <h1>{title}</h1>}
       <slot />
     </main>

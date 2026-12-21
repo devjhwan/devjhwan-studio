@@ -35,6 +35,14 @@ describe('startRefresh', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
+  it('loads at the interval it is given instead', async () => {
+    const load = vi.fn(async () => DATA);
+    startRefresh(load, vi.fn(), doc, 1_000);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+
   it('does not redraw when nothing changed (all 304)', async () => {
     const load = vi.fn().mockResolvedValueOnce(DATA).mockResolvedValue(null);
     const onChange = vi.fn();

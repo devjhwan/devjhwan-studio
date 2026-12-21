@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ACTIVE_ORDER,
+  activeRows,
   childIssues,
   eventTone,
   issueEventDetail,
   issueEventText,
   issueJobRows,
   issueRows,
-  jobRows,
   latestFinished,
   pipeline,
   progressOf,
@@ -60,8 +59,10 @@ import {
   Time,
   TONES,
   useRefresh,
+  useSource,
   type PageTarget,
 } from './WorkParts';
+import { ActiveJobs } from './ActiveJobs';
 import { Button } from './Button';
 import { CardFold } from './CardFold';
 import { Markdown } from './Markdown';
@@ -74,11 +75,9 @@ export type DetailState = WorkState<Found<DetailData>>;
 
 const LOADERS = { job: jobLoader, issue: issueLoader, project: projectLoader };
 
-/** Loads a job, issue or project now and every minute while the tab is visible. */
+/** Loads a job, issue or project now and again while the tab is visible. */
 export function useDetail(target: PageTarget): DetailState {
-  return useRefresh<Found<DetailData>>(`${target.kind}/${target.id}`, () =>
-    LOADERS[target.kind](fetch.bind(globalThis), target.id),
-  );
+  return useRefresh<Found<DetailData>>(`${target.kind}/${target.id}`, (fetch) => LOADERS[target.kind](fetch, target.id));
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -214,6 +213,7 @@ function Activity({ events, tone, head, detail = (event) => event.detail }: {
 
 /** An issue's event heading: a job's links to the job, an "edited" one to its revision. */
 function IssueEventHead({ event, issueId }: { event: JobEvent; issueId: number }) {
+  const { base } = useSource();
   const text = issueEventText(event);
   if (event.item_type === 'job') {
     const target = { kind: 'job', id: event.item_id } as const;
@@ -225,7 +225,7 @@ function IssueEventHead({ event, issueId }: { event: JobEvent; issueId: number }
     );
   }
   const revision = revisionOf(event);
-  return revision === null ? <>{text}</> : <a href={revisionHref(issueId, revision)}>{text}</a>;
+  return revision === null ? <>{text}</> : <a href={revisionHref(base, issueId, revision)}>{text}</a>;
 }
 
 export function JobView({ data }: { data: JobData }) {
@@ -248,7 +248,7 @@ export function JobView({ data }: { data: JobData }) {
       )}
 
       <div className="work-card work-progress">
-        <Pipeline steps={steps} large />
+        <Pipeline steps={steps} variant="large" />
         <StepTimeline steps={steps} detail={job.detail} />
         <p className={`work-status work-status--${TONES[label]}`}>
           <strong>{label}</strong>
@@ -343,6 +343,7 @@ function JobsProgress({ jobs }: { jobs: Job[] }) {
 }
 
 export function IssueView({ data }: { data: IssueData }) {
+  const { base } = useSource();
   const { issue } = data;
   const withQa = new Set(data.projects.filter((project) => project.qa).map((project) => project.id));
   return (
@@ -371,7 +372,7 @@ export function IssueView({ data }: { data: IssueData }) {
             'Projects',
             <span className="work-chips">
               {issue.project_ids.map((id) => (
-                <a key={id} className="work-chip" href={hrefOf({ kind: 'project', id })}>
+                <a key={id} className="work-chip" href={hrefOf(base, { kind: 'project', id })}>
                   {id}
                 </a>
               ))}
@@ -428,9 +429,9 @@ export function IssueView({ data }: { data: IssueData }) {
 export function ProjectView({ data }: { data: ProjectData }) {
   const { project } = data;
   const release = releaseRows(data.staged, [project])[0];
-  const active = jobRows(
+  const active = activeRows(
     data.active.filter((job) => job.project_id === project.id),
-    ACTIVE_ORDER,
+    [...data.active, ...data.staged, ...data.finished],
   );
   const count = (label: string) => active.filter((row) => row.label === label).length;
   return (
@@ -474,20 +475,7 @@ export function ProjectView({ data }: { data: ProjectData }) {
           </CardFold>
         </section>
 
-        <section className="work-card work-project-active" aria-labelledby="project-active">
-          <h2 id="project-active">Active jobs</h2>
-          <CardFold>
-            {active.length === 0 ? (
-              <Empty>No active jobs</Empty>
-            ) : (
-              <ul className="work-list">
-                {active.map((row) => (
-                  <JobCard key={row.job.id} row={row} qa={project.qa} />
-                ))}
-              </ul>
-            )}
-          </CardFold>
-        </section>
+        <ActiveJobs id="project-active" className="work-card work-project-active" rows={active} qa={() => project.qa} />
 
         <section className="work-card work-project-issues" aria-labelledby="project-issues">
           <h2 id="project-issues">Open issues</h2>

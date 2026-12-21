@@ -1,9 +1,10 @@
 import { buildColumns, totals } from '../lib/work/board';
 import { createLoader, type WorkData } from '../lib/work/load';
 import type { WorkState } from '../lib/work/refresh';
+import { ActiveJobs } from './ActiveJobs';
 import { CardFold } from './CardFold';
 import { WorkPanelHost } from './WorkPanel';
-import { Banner, Empty, IssueList, JobCard, ReleaseJobs, Tile, useRefresh } from './WorkParts';
+import { Banner, Empty, IssueList, ReleaseJobs, Tile, useRefresh } from './WorkParts';
 
 /** The /work screen for one state of the lists. */
 export function WorkView({ state }: { state: WorkState<WorkData> }) {
@@ -24,20 +25,7 @@ export function WorkView({ state }: { state: WorkState<WorkData> }) {
         <Tile href="#work-active" label="In progress" value={counts.inProgress} note={`${counts.queued} queued`} />
       </div>
 
-      <section className="work-card" aria-labelledby="work-active">
-        <h2 id="work-active">Active jobs</h2>
-        <CardFold>
-          {active.length === 0 ? (
-            <Empty>No active jobs</Empty>
-          ) : (
-            <ul className="work-list">
-              {active.map((row) => (
-                <JobCard key={row.job.id} row={row} qa={withQa.has(row.job.project_id)} />
-              ))}
-            </ul>
-          )}
-        </CardFold>
-      </section>
+      <ActiveJobs id="work-active" className="work-card" rows={active} qa={(row) => withQa.has(row.job.project_id)} />
 
       <div className="work-columns">
         <section className="work-card" aria-labelledby="work-releases">
@@ -72,9 +60,9 @@ export function WorkView({ state }: { state: WorkState<WorkData> }) {
   );
 }
 
-/** /work's lists, loaded in the browser and refreshed every minute while the tab is visible. */
+/** The Overview's lists, loaded in the browser and refreshed while the tab is visible. */
 export default function WorkBoard() {
-  const state = useRefresh('board', () => createLoader(fetch.bind(globalThis)));
+  const state = useRefresh('board', createLoader);
   return (
     <WorkPanelHost>
       <WorkView state={state} />

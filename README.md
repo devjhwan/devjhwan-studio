@@ -1,6 +1,6 @@
 # devjhwan-studio
 
-devjhwan's personal portfolio site: profile, projects, blog and a work screen.
+devjhwan's personal portfolio site: profile, projects, blog, a work screen and a demo of it.
 
 Built with [Astro](https://astro.build), React and TypeScript. Pages are
 prerendered to static HTML; only `/api/work` and the `/work` detail pages run on the Worker. The Cloudflare adapter
@@ -19,13 +19,17 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 | `/work/jobs/{id}`, `/work/issues/{id}`, `/work/projects/{id}` | Job, issue and project details (Worker) |
 | `/work/issues/{id}/revisions/{rev}` | One version of an issue's title and body (Worker) |
 | `/api/work/*` | Read-only relay to MAO (Worker) |
+| `/demo` and the same sub-pages as `/work` | The work screens on a MAO simulated in the browser (detail pages on the Worker) |
 
 ## Work screen
 
 `/work` follows the MAO server (https://mao-server.onrender.com) in three
 columns: Release PRs (projects with staged jobs and their staging → main pull
 request), Open issues, and Active jobs (every In progress, Queued or Blocked
-job; a linked one shows its issue). Jobs and issues are always written
+job; a linked one shows its issue). Active jobs lists Blocked, then In progress,
+each by job id, then Queued in the order MAO starts them: jobs whose `depends`
+are all staged or released first, then those still waiting for one, each by
+id. Jobs and issues are always written
 "job #n" and "issue #n", never a bare "#n".
 
 Every `/work` page has a two-row menu: the site menu made compact, then "Work"
@@ -37,6 +41,18 @@ A card list on the Overview or a project page taller than 1.25 × 420px
 (`--height-card-fold`) is cut at 420px with a fade into the card and a
 "Show more" / "Show less" button; keyboard focus on a row below the cut opens
 it. Open cards stay open through the minute refresh until the page reloads.
+
+Below 768px, Active jobs on the Overview and a project page are cards in a
+row that scrolls sideways and snaps to each card, the next one peeking in, all
+as tall as the tallest; that card is never folded. Each card shows its pill and
+updated time, the title, "job #n · project · issue #n", the first line of the
+job's detail (red when Blocked) and, at the bottom, its steps in equal columns
+of 22px marks with their names. Previous and Next beside the heading, and the
+left and right arrow keys on the focused row, move one card (without smooth
+scrolling under a reduced-motion preference). Until the reader scrolls the
+cards, refreshes keep the first card in view; after that they keep the same
+job's card in view (or the card at its place once that job is gone), jumping
+there without animation.
 
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,
@@ -106,9 +122,38 @@ Any other MAO failure answers the same 502; the cause goes only to the Worker lo
 `/api/work` relies on Cloudflare Access; it does not verify the Access JWT.
 
 Every page uses the shared layout in `src/layouts/Layout.astro`. Its header
-links to Profile, Projects and Blog (the menu is in `src/routes.ts`); `/work` is
+links to Profile, Projects, Blog and Demo (the menu is in `src/routes.ts`); `/work` is
 not in the menu and is reached by its address. A page passes `width="wide"` to
 the layout for the 1200px column instead of the 720px text column.
+
+## Demo
+
+`/demo` shows MAO working without MAO: the same screens as `/work` (Overview,
+Jobs, Issues, Projects, Stats, the panel and the job, issue, project and
+revision pages), with the work header's tabs going to `/demo` pages. The views
+get their data source from `SourceContext` (`src/components/WorkParts.tsx`):
+`/work` uses the real `fetch` to `/api/work`, `/work` links and the minute
+refresh; `/demo` (`src/components/Demo.tsx`) passes a fetch that answers the
+same `/api/work/...` requests in the browser, `/demo` links and a refresh every
+second. `/demo` never makes a network request for data and needs no Access
+session; its data is sample data only.
+
+The simulation is `src/lib/demo`: `sim.ts` holds the sample projects
+(`shop-api`, `notes-web`, `auth-service`), issues and jobs and replays the world
+from a start time, a seed and the visitor's actions; `api.ts` answers the API
+requests in MAO's shapes with ETags and 304s, and builds `/stats` from made-up
+history before the start plus the simulated jobs; `demo.ts` keeps the state in
+the tab's `sessionStorage` (key `mao-demo`), so the demo goes on across `/demo`
+pages and reloads and starts fresh in a new tab or with Reset.
+
+A job goes queued → implement → CI → QA → staged → released in about a minute
+at 1x; a CI failure (gitleaks finds a test key) or a QA failure is followed by a
+fix session, CI and QA again. Autopilot, on at first, opens an issue and a job
+3 seconds after fewer than 2 jobs are in progress or queued (QA fails in about
+30% of them, CI in about 10%). The banner on every `/demo` page has Autopilot,
+1x / 4x and Reset; the Overview also has a "Start a scenario" row: Bug fix
+(clean), New feature (QA fails once), Security patch (CI fails) and Fail then
+retry (QA fails twice), each opening an issue and a job that follows it.
 
 ## Design rules
 

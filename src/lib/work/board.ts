@@ -15,6 +15,8 @@ export interface Job {
   /** The step the job is at, or where it stopped if failed or cancelled. */
   stage: Stage;
   updated_at: string;
+  /** The jobs that must be staged or released before MAO starts this one; missing where a source leaves it out. */
+  depends?: number[];
 }
 
 export type Stage = 'implement' | 'ci' | 'qa' | 'merge' | 'release' | 'done';
@@ -155,12 +157,27 @@ export function jobRows(jobs: Job[], order: StateLabel[][]): JobRow[] {
     .sort((a, b) => rank(a) - rank(b) || newestFirst(a.job, b.job));
 }
 
-/** Blocked, In progress, then Queued. */
-export const ACTIVE_ORDER: StateLabel[][] = [['Blocked'], ['In progress'], ['Queued']];
+const ACTIVE_LABELS: StateLabel[] = ['Blocked', 'In progress', 'Queued'];
+
+/**
+ * The Active jobs: Blocked, then In progress, each by id; then Queued in the
+ * order MAO starts them: first the jobs whose `depends` are all staged or
+ * released among `known`, then those still waiting for one, each by id. A
+ * dependency not in `known` counts as not yet met.
+ */
+export function activeRows(jobs: Job[], known: Job[] = jobs): JobRow[] {
+  const onStaging = new Set(known.filter((job) => job.state === 'staged' || job.state === 'released').map((job) => job.id));
+  const waits = (job: Job) => !(job.depends ?? []).every((id) => onStaging.has(id));
+  const rank = (row: JobRow) => ACTIVE_LABELS.indexOf(row.label) * 2 + Number(row.label === 'Queued' && waits(row.job));
+  return jobs
+    .map(jobRow)
+    .filter((row) => ACTIVE_LABELS.includes(row.label))
+    .sort((a, b) => rank(a) - rank(b) || a.job.id - b.job.id);
+}
 
 /** The three columns from the jobs (any states), the open issues and the projects. */
 export function buildColumns(jobs: Job[], issues: Issue[], projects: Project[]): Columns {
-  return { releases: releaseRows(jobs, projects), issues: issueRows(issues, jobs), active: jobRows(jobs, ACTIVE_ORDER) };
+  return { releases: releaseRows(jobs, projects), issues: issueRows(issues, jobs), active: activeRows(jobs) };
 }
 
 /** The numbers of the first screen's summary tiles. */

@@ -1,0 +1,9 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { DemoBar, DemoView } from '../../../components/Demo';
+---
+
+<Layout title="All jobs" width="wide">
+  <DemoBar client:load slot="before" />
+  <DemoView client:load view="jobs" />
+</Layout>
