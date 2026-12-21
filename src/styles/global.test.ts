@@ -334,6 +334,7 @@ describe('/work Active jobs below 768px', () => {
     expect(swipe).toContain('min-width: 0;');
     expect(swipe).toContain('overflow-x: auto;');
     expect(swipe).toContain('scroll-snap-type: x mandatory;');
+    expect(css).not.toContain('scroll-behavior: smooth');
     const card = rule('.work-list.work-swipe > li');
     expect(card).toContain('flex: 0 0 85%;');
     expect(card).toContain('min-width: 0;');
@@ -344,7 +345,32 @@ describe('/work Active jobs below 768px', () => {
   it('stretch every card to the tallest with its pipeline at the bottom', () => {
     expect(rule('.work-swipe')).not.toContain('align-items');
     expect(rule('.work-list.work-swipe > li')).toContain('flex-direction: column;');
-    expect(rule('.work-swipe .work-row-pipeline')).toContain('margin-top: auto;');
+    expect(rule('.work-pipeline--card')).toContain('margin: auto calc(-1 * var(--space-2)) 0;');
+  });
+
+  it('wrap long card titles at 17px and keep meta at 13px and messages at 14px, Blocked ones in the warning colour', () => {
+    const title = rule('.work-swipe-title');
+    expect(title).toContain('font-size: var(--font-size-h3);');
+    expect(title).toContain('font-weight: 600;');
+    expect(title).toContain('overflow-wrap: anywhere;');
+    expect(css).toMatch(/--font-size-h3: 17px;/);
+    expect(rule('.work-swipe-meta')).toContain('font-size: var(--font-size-xsmall);');
+    expect(rule('.work-swipe-message')).toContain('font-size: var(--font-size-small);');
+    expect(rule('.work-swipe-message--warning')).toContain('color: var(--color-warning);');
+    expect(rule('.work-swipe-top')).toContain('justify-content: space-between;');
+  });
+
+  it('put the card steps in equal columns of 22px marks with 12px names, above a thin line', () => {
+    const steps = rule('.work-pipeline--card');
+    expect(steps).toContain('display: grid;');
+    expect(steps).toContain('grid-auto-columns: minmax(0, 1fr);');
+    expect(steps).toContain('grid-auto-flow: column;');
+    expect(steps).toContain('border-top: var(--line-width) solid var(--color-line);');
+    expect(steps).toContain('font-size: var(--font-size-step);');
+    expect(css).toMatch(/--font-size-step: 12px;/);
+    expect(rule('.work-pipeline--card .work-dot')).toContain('width: var(--size-step-mark);');
+    expect(css).toMatch(/--size-step-mark: 22px;/);
+    expect(rule('.work-pipeline--card .work-step + .work-step::before')).toContain('content: none;');
   });
 
   it('put the heading before Previous and Next, letting the heading shrink', () => {
