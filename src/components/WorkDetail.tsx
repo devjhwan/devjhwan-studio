@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ACTIVE_ORDER,
+  activeRows,
   childIssues,
   eventTone,
   issueEventDetail,
   issueEventText,
   issueJobRows,
   issueRows,
-  jobRows,
   latestFinished,
   pipeline,
   progressOf,
@@ -249,7 +248,7 @@ export function JobView({ data }: { data: JobData }) {
       )}
 
       <div className="work-card work-progress">
-        <Pipeline steps={steps} large />
+        <Pipeline steps={steps} variant="large" />
         <StepTimeline steps={steps} detail={job.detail} />
         <p className={`work-status work-status--${TONES[label]}`}>
           <strong>{label}</strong>
@@ -430,9 +429,9 @@ export function IssueView({ data }: { data: IssueData }) {
 export function ProjectView({ data }: { data: ProjectData }) {
   const { project } = data;
   const release = releaseRows(data.staged, [project])[0];
-  const active = jobRows(
+  const active = activeRows(
     data.active.filter((job) => job.project_id === project.id),
-    ACTIVE_ORDER,
+    [...data.active, ...data.staged, ...data.finished],
   );
   const count = (label: string) => active.filter((row) => row.label === label).length;
   return (

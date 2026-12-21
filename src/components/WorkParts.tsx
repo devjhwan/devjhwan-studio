@@ -121,17 +121,17 @@ function Dot({ mark }: { mark: Mark }) {
 }
 
 /**
- * A job's steps as dots; its accessible text names each step's mark. `large`
- * draws bigger dots with each name under its dot; otherwise the dots sit on
- * one line without names.
+ * A job's steps as dots; its accessible text names each step's mark. Without
+ * a variant the dots sit on one line without names. `large` (a job's details)
+ * and `card` (a phone's Active jobs card) put each name under its dot.
  */
-export function Pipeline({ steps, large = false }: { steps: Step[]; large?: boolean }) {
+export function Pipeline({ steps, variant }: { steps: Step[]; variant?: 'large' | 'card' }) {
   return (
-    <div className={large ? 'work-pipeline work-pipeline--large' : 'work-pipeline'} role="img" aria-label={pipelineText(steps)}>
+    <div className={variant ? `work-pipeline work-pipeline--${variant}` : 'work-pipeline'} role="img" aria-label={pipelineText(steps)}>
       {steps.map(({ name, mark }) => (
         <span key={name} className={`work-step ${markClass(mark)}`}>
           <Dot mark={mark} />
-          {large && name}
+          {variant && name}
         </span>
       ))}
     </div>

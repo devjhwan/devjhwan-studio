@@ -118,7 +118,8 @@ describe('step marks', () => {
 
   it.each([
     ['the list row dots', <Pipeline steps={steps} />],
-    ['the large pipeline', <Pipeline steps={steps} large />],
+    ['the large pipeline', <Pipeline steps={steps} variant="large" />],
+    ['the phone card pipeline', <Pipeline steps={steps} variant="card" />],
     ['the phone timeline', <StepTimeline steps={steps} detail="" />],
   ])('draw a check when done, an X when failed, a spinner in progress, a ! when it needs you and a plain ring otherwise in %s', (_, element) => {
     expect(dots(renderToStaticMarkup(element))).toEqual(MARKS);

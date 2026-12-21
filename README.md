@@ -26,7 +26,10 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 `/work` follows the MAO server (https://mao-server.onrender.com) in three
 columns: Release PRs (projects with staged jobs and their staging → main pull
 request), Open issues, and Active jobs (every In progress, Queued or Blocked
-job; a linked one shows its issue). Jobs and issues are always written
+job; a linked one shows its issue). Active jobs lists Blocked, then In progress,
+each by job id, then Queued in the order MAO starts them: jobs whose `depends`
+are all staged or released first, then those still waiting for one, each by
+id. Jobs and issues are always written
 "job #n" and "issue #n", never a bare "#n".
 
 Every `/work` page has a two-row menu: the site menu made compact, then "Work"
@@ -41,10 +44,15 @@ it. Open cards stay open through the minute refresh until the page reloads.
 
 Below 768px, Active jobs on the Overview and a project page are cards in a
 row that scrolls sideways and snaps to each card, the next one peeking in, all
-as tall as the tallest with the pipeline at the bottom; that card is never
-folded. Previous and Next beside the heading, and the left and right arrow keys
-on the focused row, move one card (without smooth scrolling under a
-reduced-motion preference).
+as tall as the tallest; that card is never folded. Each card shows its pill and
+updated time, the title, "job #n · project · issue #n", the first line of the
+job's detail (red when Blocked) and, at the bottom, its steps in equal columns
+of 22px marks with their names. Previous and Next beside the heading, and the
+left and right arrow keys on the focused row, move one card (without smooth
+scrolling under a reduced-motion preference). Until the reader scrolls the
+cards, refreshes keep the first card in view; after that they keep the same
+job's card in view (or the card at its place once that job is gone), jumping
+there without animation.
 
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,
