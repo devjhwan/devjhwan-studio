@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeRows,
   buildColumns,
   childIssues,
   actionText,
@@ -137,7 +138,7 @@ describe('Open issues', () => {
 });
 
 describe('Active jobs', () => {
-  it('lists every In progress, Queued or Blocked job, linked or not: Blocked, In progress, Queued, newest first within each', () => {
+  it('lists every In progress, Queued or Blocked job, linked or not: Blocked, In progress, Queued, by id within each', () => {
     const jobs = [
       job({ id: 1, state: 'queued', updated_at: '2026-12-01T00:00:00Z' }),
       job({ id: 2, state: 'queued', updated_at: '2026-12-04T00:00:00Z' }),
@@ -151,13 +152,33 @@ describe('Active jobs', () => {
     ];
     const rows = buildColumns(jobs, [], projects).active;
     expect(rows.map((r) => [r.job.id, r.label, r.reason])).toEqual([
-      [5, 'Blocked', 'needs a person: review'],
       [4, 'Blocked', 'tests failed'],
+      [5, 'Blocked', 'needs a person: review'],
       [3, 'In progress', null],
       [6, 'In progress', null],
-      [2, 'Queued', null],
       [1, 'Queued', null],
+      [2, 'Queued', null],
     ]);
+  });
+
+  it('lists queued jobs whose depends are all staged or released first, then those still waiting, by id within each', () => {
+    const jobs = [
+      job({ id: 10, state: 'staged' }),
+      job({ id: 11, state: 'running' }),
+      job({ id: 12, state: 'queued', depends: [11] }),
+      job({ id: 13, state: 'queued', depends: [10] }),
+      job({ id: 14, state: 'queued', depends: [99] }),
+      job({ id: 15, state: 'queued' }),
+      job({ id: 16, state: 'queued', depends: [] }),
+      job({ id: 17, state: 'queued', depends: [10, 11] }),
+    ];
+    expect(activeRows(jobs).map((r) => r.job.id)).toEqual([11, 13, 15, 16, 12, 14, 17]);
+  });
+
+  it('looks up depends among the known jobs, which may hold jobs it does not list', () => {
+    const jobs = [job({ id: 21, state: 'queued', depends: [20] }), job({ id: 22, state: 'queued' })];
+    expect(activeRows(jobs).map((r) => r.job.id)).toEqual([22, 21]);
+    expect(activeRows(jobs, [...jobs, job({ id: 20, state: 'released' })]).map((r) => r.job.id)).toEqual([21, 22]);
   });
 });
 

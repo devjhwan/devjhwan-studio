@@ -12,13 +12,14 @@ import { PanelContext } from './WorkParts';
 
 const AT = '2026-12-17T09:00:00Z';
 const STUDIO: Project = { id: 'studio', name: 'Studio', repo: 'devjhwan/devjhwan-studio', description: '', qa: false };
-const job = (id: number): Job => ({
+const job = (id: number, fields: Partial<Job> = {}): Job => ({
   id, project_id: 'studio', title: `Job ${id}`, state: 'queued', detail: '', release_pr: null, issue_id: null, stage: 'implement', updated_at: AT,
+  ...fields,
 });
 const jobs = (count: number) => Array.from({ length: count }, (_, i) => job(100 + i));
 
-const board = (active: Job[]) => (
-  <WorkView state={{ data: { jobs: active, issues: [], projects: [STUDIO] } satisfies WorkData, lastSuccess: new Date(AT), failed: false }} />
+const board = (active: Job[], projects = [STUDIO]) => (
+  <WorkView state={{ data: { jobs: active, issues: [], projects } satisfies WorkData, lastSuccess: new Date(AT), failed: false }} />
 );
 const project = (active: Job[]) => (
   <ProjectView data={{ project: STUDIO, staged: [], active, issues: [], finished: [], stats: null } satisfies ProjectData} />
@@ -139,5 +140,103 @@ describe('Active jobs scrolling below 768px', () => {
     render(<PanelContext.Provider value={open}>{board(jobs(2))}</PanelContext.Provider>);
     act(() => activeCard().list.querySelectorAll<HTMLAnchorElement>('.work-row-link')[1].click());
     expect(open).toHaveBeenCalledWith({ kind: 'job', id: '101' });
+  });
+});
+
+describe('an Active jobs card below 768px', () => {
+  const classes = (el: Element) => [...el.children].map((child) => child.className);
+
+  it('shows the label and time, title, meta, status message, then the pipeline at the bottom', () => {
+    render(board([job(7, { state: 'running', stage: 'ci', issue_id: 3, detail: 'CI is running\nmore' })]));
+    const card = activeCard().list.querySelector('li')!;
+    expect(classes(card)).toEqual([
+      'work-swipe-top', 'work-swipe-title', 'work-swipe-meta', 'work-swipe-message', 'work-pipeline work-pipeline--card',
+    ]);
+    const top = card.querySelector('.work-swipe-top')!;
+    expect(top.children[0].className).toBe('work-pill work-pill--progress');
+    expect(top.children[1].tagName).toBe('TIME');
+    expect(top.children[1].getAttribute('datetime')).toBe(AT);
+    expect(card.querySelector('.work-swipe-title > a.work-row-link')!.textContent).toBe('job #7 Job 7');
+    expect(card.querySelector('.work-swipe-meta')!.textContent).toBe('job #7 · studio · issue #3');
+    expect(card.querySelector('.work-swipe-message')!.textContent).toBe('CI is running');
+  });
+
+  it('shows a Blocked reason in the warning colour and no message line without a detail', () => {
+    render(board([job(1, { state: 'failed', detail: 'tests failed\nlog' }), job(2)]));
+    const [blocked, queued] = activeCard().list.querySelectorAll('li');
+    expect(blocked.querySelector('.work-swipe-message')!.className).toBe('work-swipe-message work-swipe-message--warning');
+    expect(blocked.querySelector('.work-swipe-message')!.textContent).toBe('tests failed');
+    expect(classes(queued)).toEqual(['work-swipe-top', 'work-swipe-title', 'work-swipe-meta', 'work-pipeline work-pipeline--card']);
+  });
+
+  it.each([
+    [false, ['Imple\u00adment', 'CI', 'Staged', 'Re\u00adleased']],
+    [true, ['Imple\u00adment', 'CI', 'QA', 'Staged', 'Re\u00adleased']],
+  ])('draws one column per step, its mark then its name, long names with a soft hyphen (QA: %s)', (qa, names) => {
+    render(board([job(1, { state: 'running', stage: 'ci' })], [{ ...STUDIO, qa }]));
+    const steps = [...activeCard().list.querySelectorAll('.work-pipeline--card > .work-step')];
+    expect(steps.map((step) => step.textContent)).toEqual(names);
+    expect(steps.map((step) => step.className)).toEqual(
+      names.map((_, i) => `work-step work-step--${i === 0 ? 'done' : i === 1 ? 'in-progress' : 'not-started'}`),
+    );
+    expect(steps.every((step) => step.firstElementChild!.classList.contains('work-dot'))).toBe(true);
+  });
+
+  it('leaves the rows at 768px and wider as they were: head, meta, reason and the small pipeline with its status', () => {
+    wide = true;
+    render(board([job(1, { state: 'failed', detail: 'tests failed' })]));
+    const row = activeCard().list.querySelector('li')!;
+    expect(row.className).toBe('work-row');
+    expect(classes(row)).toEqual(['work-row-head', 'work-row-meta', 'work-meta', 'work-row-pipeline']);
+    expect(row.querySelector('.work-row-pipeline > div')!.className).toBe('work-pipeline');
+    expect(row.querySelector('.work-swipe-top, .work-pipeline--card')).toBeNull();
+  });
+});
+
+describe('Active jobs scroll position across refreshes below 768px', () => {
+  /** Gives the scroller a scrollLeft jsdom keeps; returns it. */
+  function scrollable() {
+    const { list } = activeCard();
+    let left = 0;
+    Object.defineProperty(list, 'scrollLeft', { configurable: true, get: () => left, set: (value: number) => (left = value) });
+    return list;
+  }
+  const scrollTo = (list: HTMLElement, left: number) => {
+    list.scrollLeft = left;
+    act(() => list.dispatchEvent(new Event('scroll')));
+  };
+
+  it('stays at the first card on every refresh until the reader scrolls, though the browser moved it', () => {
+    render(board(jobs(3)));
+    const list = scrollable();
+    scrollTo(list, 312);
+    render(board([job(99), ...jobs(3)]));
+    expect(list.scrollLeft).toBe(0);
+  });
+
+  it.each([
+    ['touch', (list: HTMLElement) => list.dispatchEvent(new Event('pointerdown', { bubbles: true }))],
+    ['the wheel', (list: HTMLElement) => list.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))],
+    ['a key', (list: HTMLElement) => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))],
+    ['Next', () => activeCard().next!.click()],
+  ])('after the reader scrolls with %s keeps the same job in view, jumping to it', (_, scroll) => {
+    render(board(jobs(3)));
+    const list = scrollable();
+    act(() => scroll(list));
+    scrollTo(list, 312);
+    render(board([job(98), job(99), ...jobs(3)]));
+    expect(list.scrollLeft).toBe(3 * 312);
+    expect(list.querySelectorAll('li')[3].textContent).toContain('Job 101');
+  });
+
+  it('stays at the same place when the job in view left the list', () => {
+    render(board(jobs(4)));
+    const list = scrollable();
+    act(() => list.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    scrollTo(list, 2 * 312);
+    render(board([job(100), job(101), job(103)]));
+    expect(list.scrollLeft).toBe(2 * 312);
+    render(board([job(100)]));
+    expect(list.scrollLeft).toBe(0);
   });
 });

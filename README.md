@@ -26,7 +26,10 @@ Cloudflare's free workers.dev address (see [Deploy](#deploy)).
 `/work` follows the MAO server (https://mao-server.onrender.com) in three
 columns: Release PRs (projects with staged jobs and their staging → main pull
 request), Open issues, and Active jobs (every In progress, Queued or Blocked
-job; a linked one shows its issue). Jobs and issues are always written
+job; a linked one shows its issue). Active jobs list Blocked, then In
+progress, by job id, then Queued in the order MAO starts them: jobs whose
+`depends` are all staged or released first, then those still waiting for one,
+each by job id. Jobs and issues are always written
 "job #n" and "issue #n", never a bare "#n".
 
 Every `/work` page has a two-row menu: the site menu made compact, then "Work"
@@ -44,7 +47,11 @@ row that scrolls sideways and snaps to each card, the next one peeking in, all
 as tall as the tallest with the pipeline at the bottom; that card is never
 folded. Previous and Next beside the heading, and the left and right arrow keys
 on the focused row, move one card (without smooth scrolling under a
-reduced-motion preference).
+reduced-motion preference). A card shows, top to bottom, its label and updated
+time, title, job, project and issue, its status message (red for Blocked), and
+the pipeline as equal columns of 22px marks with each step name under its mark.
+Until the reader scrolls the row it stays at the first card on every refresh;
+after that it keeps the same job in view, jumping without animation.
 
 `/work/jobs/{id}`, `/work/issues/{id}` and `/work/projects/{id}` show one job
 (title and state, a progress card with the pipeline and a status box,

@@ -15,6 +15,8 @@ export interface Job {
   /** The step the job is at, or where it stopped if failed or cancelled. */
   stage: Stage;
   updated_at: string;
+  /** Jobs that must be staged or released before this one starts; missing counts as none. */
+  depends?: number[];
 }
 
 export type Stage = 'implement' | 'ci' | 'qa' | 'merge' | 'release' | 'done';
@@ -155,12 +157,27 @@ export function jobRows(jobs: Job[], order: StateLabel[][]): JobRow[] {
     .sort((a, b) => rank(a) - rank(b) || newestFirst(a.job, b.job));
 }
 
-/** Blocked, In progress, then Queued. */
-export const ACTIVE_ORDER: StateLabel[][] = [['Blocked'], ['In progress'], ['Queued']];
+const ACTIVE_RANK: Partial<Record<StateLabel, number>> = { Blocked: 0, 'In progress': 1, Queued: 2 };
+
+/**
+ * Active job rows: Blocked, then In progress, then Queued, by id within each,
+ * so a refresh does not reorder them. Queued jobs come in the order MAO starts
+ * them: first those whose `depends` are all staged or released among `known`,
+ * then those still waiting for one; a dependency not in `known` is not met.
+ */
+export function activeRows(jobs: Job[], known: Job[] = jobs): JobRow[] {
+  const met = new Set(known.filter((job) => job.state === 'staged' || job.state === 'released').map((job) => job.id));
+  const waiting = ({ job, label }: JobRow) => label === 'Queued' && !(job.depends ?? []).every((id) => met.has(id));
+  const rank = (row: JobRow) => ACTIVE_RANK[row.label]! + (waiting(row) ? 1 : 0);
+  return jobs
+    .map(jobRow)
+    .filter((row) => row.label in ACTIVE_RANK)
+    .sort((a, b) => rank(a) - rank(b) || a.job.id - b.job.id);
+}
 
 /** The three columns from the jobs (any states), the open issues and the projects. */
 export function buildColumns(jobs: Job[], issues: Issue[], projects: Project[]): Columns {
-  return { releases: releaseRows(jobs, projects), issues: issueRows(issues, jobs), active: jobRows(jobs, ACTIVE_ORDER) };
+  return { releases: releaseRows(jobs, projects), issues: issueRows(issues, jobs), active: activeRows(jobs) };
 }
 
 /** The numbers of the first screen's summary tiles. */

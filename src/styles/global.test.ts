@@ -344,7 +344,34 @@ describe('/work Active jobs below 768px', () => {
   it('stretch every card to the tallest with its pipeline at the bottom', () => {
     expect(rule('.work-swipe')).not.toContain('align-items');
     expect(rule('.work-list.work-swipe > li')).toContain('flex-direction: column;');
-    expect(rule('.work-swipe .work-row-pipeline')).toContain('margin-top: auto;');
+    expect(rule('.work-pipeline--card')).toContain('margin-top: auto;');
+  });
+
+  it("draw a card's pipeline under a thin line as equal columns of 22px marks with 12px names under them and no joining lines", () => {
+    const steps = rule('.work-pipeline--card');
+    expect(steps).toContain('display: grid;');
+    expect(steps).toContain('grid-auto-columns: minmax(0, 1fr);');
+    expect(steps).toContain('grid-auto-flow: column;');
+    expect(steps).toContain('border-top: var(--line-width) solid var(--color-line);');
+    expect(steps).toContain('font-size: var(--font-size-card-step);');
+    expect(steps).toContain('align-items: start;');
+    expect(rule('.work-pipeline--card .work-step')).toContain('flex-direction: column;');
+    expect(rule('.work-pipeline--card .work-step')).toContain('overflow-wrap: normal;');
+    expect(rule('.work-pipeline--card .work-step + .work-step::before')).toContain('content: none;');
+    expect(rule('.work-pipeline--card .work-dot')).toContain('width: var(--size-card-mark);');
+    expect(css).toContain('--size-card-mark: 22px;');
+    expect(css).toContain('--font-size-card-step: 12px;');
+  });
+
+  it("size a card's title, meta line and status message, the message red for Blocked", () => {
+    expect(rule('.work-swipe-title')).toContain('font-size: var(--font-size-h3);');
+    expect(rule('.work-swipe-title')).toContain('font-weight: 600;');
+    expect(rule('.work-swipe-meta')).toContain('font-size: var(--font-size-xsmall);');
+    expect(rule('.work-swipe-meta')).toContain('color: var(--color-muted);');
+    expect(rule('.work-swipe-message')).toContain('font-size: var(--font-size-small);');
+    expect(rule('.work-swipe-message')).toContain('color: var(--color-muted);');
+    expect(rule('.work-swipe-message--warning')).toContain('color: var(--color-warning);');
+    expect(rule('.work-swipe-top')).toContain('justify-content: space-between;');
   });
 
   it('put the heading before Previous and Next, letting the heading shrink', () => {
